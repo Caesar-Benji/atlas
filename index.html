@@ -1352,7 +1352,7 @@ main.wide{max-width:1500px}
       </div>
      </div>
     </div>
-    <div class="hub-foot"><span id="ver">v78</span><button class="linkish" type="button" onclick="atlasIntro()">Play intro</button></div>
+    <div class="hub-foot"><span id="ver">v79</span><button class="linkish" type="button" onclick="atlasIntro()">Play intro</button></div>
   </section>
 
   <!-- ---------- SECTION SHELL ---------- -->
@@ -1452,7 +1452,7 @@ async function submitGuard(e, fn){
 }
 
 if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-console.log('Atlas v78');
+console.log('Atlas v79');
 
 // if a file is dropped outside the import box, don't let the browser navigate away to the PDF
 window.addEventListener('dragover', e => e.preventDefault());
@@ -2275,8 +2275,8 @@ function exIcon(name, cls){
   const canon = exCanon(name), d = EX_SVG[canon] || EX_SVG._fallback;
   return `<svg class="exi exi-anim${d[1] ? ' rest-b' : ''} ${cls||''}" viewBox="0 0 64 64" aria-hidden="true">${d[0]}</svg>`;
 }
-/* Atlas himself (v78): the big figure in the live room, rendered in Blender (Claude outputs/atlas-3d,
-   generated — do not hand-edit the strips). anim/<slug>.webp is 20 frames of 288 px in a row, half a rep
+/* Atlas himself (v78; v79 = the detailed, engraved Atlas): the big figure in the live room, rendered in Blender
+   (Claude outputs/atlas-3d, generated — do not hand-edit the strips). anim/<slug>.webp is 20 frames of 384 px in a row, half a rep
    from the start position to the turnaround, stored as an alpha mask (ink only, no paper) so it is tinted
    with currentColor like the pictograms and inverts on a finished exercise. CSS plays it out and back
    with holds (exaRep: lowering first; exaPull: the pull first). Lists and the "Up next" line keep exIcon. */

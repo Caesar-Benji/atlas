@@ -1,4 +1,4 @@
-// v76 Atlas figure harness: the Blender-rendered strips in the live room (load, mask frames, play only on
+// v76/v79 Atlas figure harness: the Blender-rendered strips in the live room (load, mask frames, play only on
 // the current page, ink inversion on a finished exercise, reduced motion), pictograms everywhere else.
 // run: NODE_PATH=$(npm root -g) node tests/verify76.js [outdir]   (CHROME=1 uses the installed Chrome)
 const { chromium, serve, stub, killIntro } = require('./base');
@@ -54,7 +54,7 @@ const frameOf = pos => { const x = parseFloat(pos); return x / 100 * 19; };
     check(`${label}: only the current page moves`, f[0].cur && f[0].play === 'running' && f[1].play === 'paused' && f[2].play === 'paused', f.map(x => x.play).join(','));
     check(`${label}: figure fills 88% of its tile`, Math.abs(f[0].share - 0.88) < 0.02, f[0].share.toFixed(3));
     const dims = await page.evaluate(() => Promise.all(Object.values(EX_ANIM).map(a => new Promise(r => { const i = new Image(); i.onload = () => r([a, i.naturalWidth, i.naturalHeight]); i.onerror = () => r([a, 0, 0]); i.src = 'anim/' + a + '.webp'; }))));
-    check(`${label}: every strip is 20 frames of 288 px`, dims.every(d => d[1] === 5760 && d[2] === 288), JSON.stringify(dims));
+    check(`${label}: every strip is 20 frames of 384 px`, dims.every(d => d[1] === 7680 && d[2] === 384), JSON.stringify(dims));
     // frames advance and always land on a whole frame
     const seen = new Set(); let whole = true;
     for (let k = 0; k < 24; k++) {
