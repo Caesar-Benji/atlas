@@ -1,4 +1,4 @@
-// v76/v79 Atlas figure harness: the Blender-rendered strips in the live room (load, mask frames, play only on
+// v76/v79/v80 Atlas figure harness: the Blender-rendered strips in the live room (load, mask frames, play only on
 // the current page, ink inversion on a finished exercise, reduced motion), pictograms everywhere else.
 // run: NODE_PATH=$(npm root -g) node tests/verify76.js [outdir]   (CHROME=1 uses the installed Chrome)
 const { chromium, serve, stub, killIntro } = require('./base');
@@ -36,7 +36,7 @@ const figInfo = page => page.evaluate(() => [...document.querySelectorAll('#live
   const e = s.querySelector('.ls-fig > *'), cs = getComputedStyle(e), box = s.querySelector('.ls-fig').getBoundingClientRect(), eb = e.getBoundingClientRect();
   return { cur: s.classList.contains('cur'), fin: s.classList.contains('fin'), tag: e.tagName, exa: e.classList.contains('exa'),
     mask: cs.webkitMaskImage || cs.maskImage, pos: cs.webkitMaskPosition || cs.maskPosition, play: cs.animationPlayState,
-    name: cs.animationName, color: cs.backgroundColor, share: eb.width / box.width };
+    name: cs.animationName, dur: cs.animationDuration, color: cs.backgroundColor, share: eb.width / box.width };
 }));
 const frameOf = pos => { const x = parseFloat(pos); return x / 100 * 19; };
 
@@ -50,6 +50,7 @@ const frameOf = pos => { const x = parseFloat(pos); return x / 100 * 19; };
     check(`${label}: four pages`, f.length === 4, f.length);
     check(`${label}: Bench / Squat / Lat Pulldown draw Atlas`, f.slice(0, 3).every(x => x.exa && /anim\/[a-z-]+\.webp/.test(x.mask)), f.slice(0, 3).map(x => x.mask).join(' '));
     check(`${label}: the other exercise keeps its pictogram`, f[3].tag.toLowerCase() === 'svg' && !f[3].exa, f[3].tag);
+    check(`${label}: one rep per v76's 3.2 s cycle`, f.slice(0, 3).every(x => x.dur === '3.2s'), f.slice(0, 3).map(x => x.dur).join(','));
     check(`${label}: Lat Pulldown plays the pull-first loop`, f[2].name === 'exaPull' && f[0].name === 'exaRep', f.map(x => x.name).join(','));
     check(`${label}: only the current page moves`, f[0].cur && f[0].play === 'running' && f[1].play === 'paused' && f[2].play === 'paused', f.map(x => x.play).join(','));
     check(`${label}: figure fills 88% of its tile`, Math.abs(f[0].share - 0.88) < 0.02, f[0].share.toFixed(3));

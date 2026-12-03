@@ -608,19 +608,22 @@ input[type=range]{padding:0;background:transparent;border:0;height:30px;accent-c
    on the resting pose. */
 svg.exi{color:var(--accent);display:block;overflow:visible}
 .exi-anim .mv{animation-duration:var(--exd,3.2s);animation-timing-function:linear;animation-iteration-count:infinite}
-/* Atlas figure (v78): a 20-frame strip used as a mask; steps(20,jump-none) lands on whole frames.
-   Out and back with holds; the lowering (or the return of a pull) is the slower half. */
-.exa{display:block;background-color:currentColor;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:2000% 100%;mask-size:2000% 100%;-webkit-mask-position:0 0;mask-position:0 0;animation:exaRep 3.6s linear infinite}
+/* Atlas figure (v78; v80 timing): a 20-frame strip used as a mask; steps(20,jump-none) lands on whole frames.
+   One rep in v76's 3.2 s cycle and tempo, out and back over the same frames (first frame = last):
+   exaRep (E, lowering first: squat, bench) hold 0–14 %, lower 14–56 %, pause 56–62 %, drive up 62–92 %, hold;
+   exaPull (L, the effort first: pulldown, rows) hold 0–10 %, pull 10–40 %, squeeze 40–50 %, return 50–92 %, hold.
+   The frames are sampled on v76's sine ease, so linear steps between them speed up and settle. */
+.exa{display:block;background-color:currentColor;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:2000% 100%;mask-size:2000% 100%;-webkit-mask-position:0 0;mask-position:0 0;animation:exaRep 3.2s linear infinite}
 .exa.pull{animation-name:exaPull}
 .ls:not(.cur) .exa{animation-play-state:paused}
 @keyframes exaRep{
-  0%,12%{-webkit-mask-position:0 0;mask-position:0 0;animation-timing-function:steps(20,jump-none)}
-  54%,62%{-webkit-mask-position:100% 0;mask-position:100% 0;animation-timing-function:steps(20,jump-none)}
-  90%,100%{-webkit-mask-position:0 0;mask-position:0 0}}
+  0%,14%{-webkit-mask-position:0 0;mask-position:0 0;animation-timing-function:steps(20,jump-none)}
+  56%,62%{-webkit-mask-position:100% 0;mask-position:100% 0;animation-timing-function:steps(20,jump-none)}
+  92%,100%{-webkit-mask-position:0 0;mask-position:0 0}}
 @keyframes exaPull{
   0%,10%{-webkit-mask-position:0 0;mask-position:0 0;animation-timing-function:steps(20,jump-none)}
   40%,50%{-webkit-mask-position:100% 0;mask-position:100% 0;animation-timing-function:steps(20,jump-none)}
-  90%,100%{-webkit-mask-position:0 0;mask-position:0 0}}
+  92%,100%{-webkit-mask-position:0 0;mask-position:0 0}}
 .tap-tag{display:inline-flex;align-items:center;font-size:10.5px;font-weight:600;color:var(--muted);border:1px solid var(--border);border-radius:99px;padding:1px 7px 1px 5px;margin-left:6px;text-transform:uppercase;letter-spacing:.04em;vertical-align:1px}
 
 @media(max-width:560px){
@@ -1352,7 +1355,7 @@ main.wide{max-width:1500px}
       </div>
      </div>
     </div>
-    <div class="hub-foot"><span id="ver">v79</span><button class="linkish" type="button" onclick="atlasIntro()">Play intro</button></div>
+    <div class="hub-foot"><span id="ver">v80</span><button class="linkish" type="button" onclick="atlasIntro()">Play intro</button></div>
   </section>
 
   <!-- ---------- SECTION SHELL ---------- -->
@@ -1452,7 +1455,7 @@ async function submitGuard(e, fn){
 }
 
 if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-console.log('Atlas v79');
+console.log('Atlas v80');
 
 // if a file is dropped outside the import box, don't let the browser navigate away to the PDF
 window.addEventListener('dragover', e => e.preventDefault());
@@ -2275,11 +2278,12 @@ function exIcon(name, cls){
   const canon = exCanon(name), d = EX_SVG[canon] || EX_SVG._fallback;
   return `<svg class="exi exi-anim${d[1] ? ' rest-b' : ''} ${cls||''}" viewBox="0 0 64 64" aria-hidden="true">${d[0]}</svg>`;
 }
-/* Atlas himself (v78; v79 = the detailed, engraved Atlas): the big figure in the live room, rendered in Blender
+/* Atlas himself (v78; v79 = the detailed, engraved Atlas; v80 = rebuilt to the Blender research plan: Mixamo rig,
+   v76 motion, measured against the Gym hero): the big figure in the live room, rendered in Blender
    (Claude outputs/atlas-3d, generated — do not hand-edit the strips). anim/<slug>.webp is 20 frames of 384 px in a row, half a rep
    from the start position to the turnaround, stored as an alpha mask (ink only, no paper) so it is tinted
    with currentColor like the pictograms and inverts on a finished exercise. CSS plays it out and back
-   with holds (exaRep: lowering first; exaPull: the pull first). Lists and the "Up next" line keep exIcon. */
+   in v76's tempo (exaRep: lowering first; exaPull: the pull first). Lists and the "Up next" line keep exIcon. */
 const EX_ANIM = {'Squat': 'squat', 'Bench Press': 'bench-press', 'Lat Pulldown': 'lat-pulldown'};
 const EX_ANIM_PULL = new Set(['lat-pulldown']);
 function exFig(name){
