@@ -66,8 +66,10 @@ h2{font-size:22px;font-weight:700;letter-spacing:-.02em}
 .auth-card form{display:flex;flex-direction:column;gap:12px;text-align:left}
 .btn{background:var(--grad);color:var(--on-ink);border:none;border-radius:10px;padding:11px 18px;font-weight:600;font-size:14px;transition:opacity var(--t-hover) ease,transform var(--t-press) var(--ease-out)}
 .btn:active{transform:scale(.97)}
-.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:10px;padding:8px 14px;font-size:13px;font-weight:500;transition:color var(--t-hover) ease,border-color var(--t-hover) ease,transform var(--t-press) var(--ease-out)}
+.btn-ghost{background:var(--surface);border:1px solid var(--border);color:var(--accent2);border-radius:10px;padding:8px 14px;font-size:13px;font-weight:600;transition:color var(--t-hover) ease,border-color var(--t-hover) ease,transform var(--t-press) var(--ease-out)}
 .btn-ghost:active{transform:scale(.97)}
+/* v83: a link dressed as a button reads as one ("Open at Gant" was underlined) */
+a.btn,a.btn-ghost{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 /* hover styling only where a hover exists: on touch it would stick after the tap */
 @media(hover:hover) and (pointer:fine){
   .btn:hover{opacity:.9}
@@ -135,7 +137,7 @@ main.view-in{animation:viewIn 200ms var(--ease-out) both}
 .sec-h{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
 .sec-h h3{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:0;flex:1}
 .sec-h .n{font-size:12.5px;color:var(--muted)}
-.sec-h .btn-ghost{padding:5px 10px;font-size:12px}
+.sec-h .btn-ghost{padding:5px 10px;font-size:12px;white-space:nowrap;flex:none}
 .ledger{display:flex;flex-direction:column}
 .ledger .empty{margin-top:8px}
 .lrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:12px 6px;border-top:1px solid var(--border);background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;color:inherit;font:inherit;width:100%;border-radius:8px;transition:background-color var(--t-hover) ease}
@@ -219,6 +221,20 @@ input[type=range]{padding:0;background:transparent;border:0;height:30px;accent-c
   .mast-sub{font-size:13px}
   .mast-acts{margin-top:12px}.mast-acts .btn,.mast-acts .btn-ghost{flex:1}
   .mast-art{height:84px;align-self:flex-start}
+  /* v83: one layout for every section — the status line beside the engraving, the actions on one row across the
+     full width under both (Money's two buttons used to stack, a lone secondary one stretched into a bar) */
+  .mast{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:14px;row-gap:12px}
+  .mast-txt{display:contents}
+  .mast-sub{grid-column:1;grid-row:1;margin-top:0}
+  .mast:not(:has(.mast-art)) .mast-sub{grid-column:1/-1}
+  .mast-art{grid-column:2;grid-row:1;align-self:center}
+  .mast-acts{grid-column:1/-1;grid-row:2;margin-top:0;flex-wrap:nowrap}
+  .mast-acts .btn,.mast-acts .btn-ghost{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}   /* sized from the label: "Import statement" fits at 320 */
+  .mast-acts > .btn-ghost:only-child{flex:0 0 auto;padding-left:18px;padding-right:18px}
+  .sec-h{flex-wrap:wrap;justify-content:flex-end;row-gap:2px}
+  .sec-h h3{flex:1 0 auto;white-space:nowrap}
+  .sec-h .n{text-align:right}
+  .sec-h:has(.btn-ghost,.btn) .n{order:3;flex:0 0 100%;text-align:left}   /* with a button: heading + button on one line, the note under them (a wrapped button stood alone) */
   .lead{grid-template-columns:1fr 1fr;gap:10px}
   .lead .mstat:first-child{grid-column:1/-1}
   .lead.four{grid-template-columns:1fr 1fr}
@@ -243,7 +259,7 @@ input[type=range]{padding:0;background:transparent;border:0;height:30px;accent-c
 .hub-meta{display:flex;align-items:center;gap:10px}
 /* the greeting sits beside the figure, in the free upper-right of the orbit */
 /* anchored by its bottom edge, 34px above the House tile (whose centre is R*.4067 above the middle, 34px to its top): more lines grow upward, never into the tile */
-.hub-hello{position:absolute;left:calc(50% + var(--D) / 2 + var(--figh) * .03);bottom:calc(50% + var(--R) * .4067 + 68px);white-space:nowrap;transform:translateZ(30px);animation:tileIn 400ms var(--ease-out) 60ms both}
+.hub-hello{position:absolute;left:calc(50% + var(--D) / 2 + var(--figh) * .03);bottom:calc(50% + var(--R) * .4067 + 68px);white-space:normal;width:max-content;max-width:calc(min(100vw, 1320px) / 2 - 42px - var(--figh) * .48 + var(--shift) / 2);transform:translateZ(30px);animation:tileIn 400ms var(--ease-out) 60ms both}
 .hub-greet{font-size:clamp(28px,3.4vw,44px);font-weight:700;letter-spacing:-.03em;line-height:1.05}
 .hub-status{color:var(--muted);font-size:14px;margin-top:10px;min-height:18px;display:flex;align-items:center;gap:7px}
 .hub-status svg{width:15px;height:15px;flex:none}
@@ -253,7 +269,16 @@ input[type=range]{padding:0;background:transparent;border:0;height:30px;accent-c
    touch) turns those depths into parallax; nothing else moves, so the stillness of the page survives. */
 .hub-stage{flex:1;display:flex;align-items:center;justify-content:center;padding:10px 0 16px;perspective:1500px}
 #hub{overflow-x:clip}
-.hub-orbit{--figh:clamp(250px,min(calc(100vh - 430px),calc(96vw - 300px)),620px);--D:calc(var(--figh) * .90);--R:calc(var(--D) / 2 + 64px + var(--figh) * .07);
+.hub-orbit{--figh:clamp(250px,min(calc(100vh - 430px),calc(96vw - 300px),var(--fig-room)),620px);--D:calc(var(--figh) * .90);--R:calc(var(--D) / 2 + 64px + var(--figh) * .07);
+  /* v83: the greeting hangs off the ring's right side ("Good afternoon Benji" is 9.86 em of Space Grotesk at its 3.4vw
+     size), so the ring moves left by half of what the greeting adds: ring and greeting are centred as one group. The
+     shift stops where the ring would leave the page; the greeting then wraps inside its max-width instead. */
+  --gw:calc(clamp(28px,3.4vw,44px) * 10);
+  /* and the figure never grows past the point where "Good afternoon" (7.34 em) still fits beside the ring: with the
+     ring shifted as far as the page allows, the greeting's room is (page − 200 px − figh). Without this, a half-screen
+     window (864 × 1000) left it 136 px: three lines. */
+  --fig-room:calc(min(100vw, 1320px) - 200px - clamp(28px,3.4vw,44px) * 7.6);
+  --shift:clamp(0px,calc(var(--gw) - var(--figh) * .04 - 116px),calc(min(100vw, 1320px) - 84px - var(--R) * 2 - 104px));margin-right:var(--shift);
   position:relative;width:calc(var(--R) * 2 + 104px);height:calc(var(--R) * 2 + 104px);
   transform-style:preserve-3d;transform:rotateX(calc(var(--py,0) * -3deg)) rotateY(calc(var(--px,0) * 4deg));transition:transform 1100ms var(--ease-out)}
 /* the disc is the figure's stage: a shade darker than the page with a soft vignette, so it reads as a shape and not a hairline */
@@ -281,6 +306,7 @@ input[type=range]{padding:0;background:transparent;border:0;height:30px;accent-c
 .hub-col.left .tile:nth-child(2){animation-delay:80ms}
 .hub-col.left .tile:nth-child(3){animation-delay:120ms}
 .hub-col.left .tile:nth-child(4){animation-delay:160ms}
+.hub-col.left .tile:nth-child(5){animation-delay:200ms}
 .hub-col.right .tile:nth-child(1){animation-delay:100ms}
 .hub-col.right .tile:nth-child(2){animation-delay:140ms}
 .hub-col.right .tile:nth-child(3){animation-delay:180ms}
@@ -295,6 +321,13 @@ input[type=range]{padding:0;background:transparent;border:0;height:30px;accent-c
 /* touch has no pointer to follow: the stage sways on its own, slowly */
 @keyframes hubSway{from{transform:rotateX(1.6deg) rotateY(-2.4deg)}to{transform:rotateX(-1.6deg) rotateY(2.4deg)}}
 @media(hover:none){ .hub-orbit{animation:hubSway 14s ease-in-out infinite alternate;transition:none} }
+/* v83: a tall tablet (iPad portrait) has the height but not the width for a greeting beside the ring: it was squeezed
+   into a 130 px column of three lines at the right edge. There it stands centred above the ring instead. */
+@media(min-width:761px) and (max-aspect-ratio:4/5){
+  .hub-orbit{--shift:0px;--fig-room:620px;margin-top:130px}
+  .hub-hello{left:50%;bottom:calc(100% + 18px);transform:translateX(-50%) translateZ(30px);width:max-content;max-width:calc(100vw - 80px);text-align:center}
+  .hub-status{justify-content:center}
+}
 @keyframes figIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
 /* ---------- Section shell (top bar + main) ---------- */
@@ -461,19 +494,19 @@ input[type=range]{padding:0;background:transparent;border:0;height:30px;accent-c
   .hub-top{font-size:13px;align-items:flex-start}
   .hub-hello .hub-date{font-size:13.5px;margin-top:4px}
   /* phone order: greeting, then the figure, then the tiles */
-  .hub-hello{position:static;white-space:normal;text-align:center;order:0;flex:0 0 100%;margin:0 0 2px}
+  .hub-hello{position:static;white-space:normal;width:auto;max-width:none;text-align:center;order:0;flex:0 0 100%;margin:0 0 2px}
   .hub-greet{font-size:27px}
   .hub-status{justify-content:center;font-size:13px}
   /* no room to orbit on a phone: Atlas on top with the circle behind him, tiles in two rows */
   .hub-stage{padding:6px 0 10px}
-  .hub-orbit{--figh:clamp(210px,34vh,320px);width:100%;height:auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:18px 0;padding-top:calc(var(--figh) * .06)}
+  .hub-orbit{--figh:clamp(210px,34vh,320px);margin-right:0;width:100%;height:auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:18px 0;padding-top:calc(var(--figh) * .06)}
   /* the disc travels with the figure here: drawn by the figure itself, so it sits behind him wherever he lands */
   .hub-circle{display:none}
   .hub-figure::before{content:'';position:absolute;left:50%;top:calc(var(--figh) * .5);width:calc(var(--figh) * .95);height:calc(var(--figh) * .95);border-radius:50%;z-index:-1;
     transform:translate(-50%,-50%) translateZ(-40px);background:radial-gradient(circle at 50% 42%,#e9e7e2 0%,#e2dfd9 62%,#d9d6cf 100%);border:1px solid #d0cdc6;
     box-shadow:0 0 0 7px var(--bg),0 0 0 8px var(--border),0 24px 32px -16px rgba(26,26,24,.22),inset 0 2px 14px rgba(26,26,24,.05)}
   .hub-col{display:contents}
-  .tile{position:static;transform:translateZ(0)!important;flex:0 0 24%;order:2;margin-bottom:6px}   /* seven tiles: 4 + 3, not 3 + 3 + a lonely one */
+  .tile{position:static;transform:translateZ(0)!important;flex:0 0 33.333%;order:2;margin-bottom:6px}   /* nine tiles: 3 × 3 (4 + 4 left Wardrobe alone on a row) */
   .hub-figure{position:relative;left:auto;top:auto;transform:translateZ(40px);transform-style:preserve-3d;order:1;flex:0 0 100%;width:auto;height:calc(var(--figh) * 1.2);margin-top:6px}
   .tile .ic{width:60px;height:60px;border-radius:18px}
   .cal-grid{gap:2px}
@@ -655,7 +688,8 @@ input[type=range]{padding:0;background:transparent;border:0;height:30px;accent-c
 .lv-head{display:flex;align-items:center;gap:4px;padding:calc(6px + env(safe-area-inset-top)) 10px 2px;flex:none;position:relative;z-index:2}
 .lv-head .icon-btn{width:44px;height:44px;align-items:center;justify-content:center;border-radius:12px;color:var(--text);flex:none}
 .lv-head .icon-btn svg{width:21px;height:21px}
-.lv-head .btn{padding:10px 16px;font-size:13.5px;border-radius:12px;flex:none;margin-left:2px}
+.lv-head .btn,.lv-head .lv-fin{padding:10px 16px;font-size:13.5px;border-radius:12px;flex:none;margin-left:2px}
+.lv-head .lv-fin{color:var(--text);min-height:40px}   /* v83: an outline — the screen has one dark button, the set CTA */
 .lv-ttl{flex:1;min-width:0;text-align:center;line-height:1.2}
 .lv-ttl b{display:block;font-size:14px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lv-sub{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;font-variant-numeric:tabular-nums;min-height:20px}
@@ -850,7 +884,10 @@ body.live-on #toast{z-index:80;bottom:calc(150px + env(safe-area-inset-bottom))}
 .fin-row .grow{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fin-row b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .fin-row.skip{opacity:.6}.fin-row.skip .grow{text-decoration:line-through}
-.fin-row .linkish{font-size:12px;color:var(--accent);white-space:nowrap;text-decoration:underline;text-underline-offset:2px}
+.fin-row .fin-m{font-size:12px;color:var(--muted);white-space:nowrap;margin-left:auto}
+.fin-row .fin-keep{padding:4px 12px;font-size:12px;min-height:0;flex:none}
+@media(pointer:coarse){ .fin-row{min-height:52px;padding-top:5px;padding-bottom:5px} .fin-row .fin-keep{min-height:40px;padding:0 15px} }   /* v83: Keep is a real 40 px target on touch; every row the same height */
+.fin-row.skip:has(.fin-keep){opacity:1}.fin-row.skip .exi,.fin-row.skip .grow{opacity:.55}
 .fin-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .fin-stats div{background:var(--surface2);border:1px solid var(--border);border-radius:11px;padding:9px 10px;text-align:center}
 .fin-stats b{display:block;font-size:17px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
@@ -1016,7 +1053,7 @@ main.wide{max-width:1500px}
 .hd-stage.is3d .hd-tip{display:none}
 .hd-bar.is3d .hd-2d{display:none}
 #hd3Sun{padding:0;height:auto;background:transparent;border:none;accent-color:var(--accent)}
-.hd-acts .btn-ghost.on{border-color:var(--accent);color:var(--text)}
+.hd-acts .btn-ghost.on{border-color:var(--accent);color:var(--text);background:var(--surface2)}
 @media(max-width:560px){ .hd3-walls button{padding:5px 8px;font-size:11.5px} .hd3-turn button{width:34px;height:34px} }
 
 /* ---------- intro (after sign-in) ---------- */
@@ -1122,7 +1159,7 @@ main.wide{max-width:1500px}
 .dl-b .r{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:2px}
 .dl-b .r .p{font-size:16px;font-weight:700;letter-spacing:-.01em}.dl-b .r s{color:var(--muted);font-size:12.5px}
 .dl-b .f{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px;min-height:26px}
-.dl-acts{display:flex;gap:2px;margin-right:-4px}.dl-acts .icon-btn{padding:4px}.dl-acts .icon-btn.on{color:var(--red)}.dl-acts .icon-btn.on svg{fill:currentColor}
+.dl-acts{display:flex;gap:4px;margin-right:-6px;flex:none}.dl-acts .icon-btn{width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:9px}.dl-acts .icon-btn svg{width:17px;height:17px}.dl-acts .icon-btn.on{color:var(--red)}.dl-acts .icon-btn.on svg{fill:currentColor}
 .dl-more{display:flex;justify-content:center;margin:18px 0 6px}
 .dl-thumb{width:44px;height:55px;object-fit:cover;border-radius:7px;background:var(--surface2);flex:none}
 .dl-spark{color:var(--accent2);flex:none}
@@ -1155,7 +1192,7 @@ main.wide{max-width:1500px}
 .wd-pick-b .shop{font-weight:500;color:var(--muted);font-size:12px}
 @media(max-width:760px){
   .wd-stage{grid-template-columns:minmax(0,1fr)}
-  .wd-doll{max-height:520px}
+  .wd-doll{max-height:520px;width:min(100%, 322px);justify-self:center}   /* 520 × 130/210: centred, not stuck to the left */
   .grid.wd-picks{grid-template-columns:repeat(2,minmax(0,1fr))}
   .wd-pick img{aspect-ratio:1/1}
 }
@@ -1218,10 +1255,10 @@ main.wide{max-width:1500px}
   .btn-ghost{min-height:40px}
   .seg button,.scope-pick button{min-height:38px;padding-top:9px;padding-bottom:9px}
   .subnav button{min-height:40px}
-  .home-btn{min-height:44px;padding:8px 10px;margin-left:-6px}
+  .home-btn{min-height:44px;min-width:44px;justify-content:center;padding:8px 10px;margin-left:-6px}   /* v83: the narrow logo left a 34 px target */
   .icon-btn{min-width:40px;min-height:40px;align-items:center;justify-content:center}
   .linkish{padding:12px 6px;margin:-12px -6px}
-  .dl-acts{gap:0}.dl-acts .icon-btn{padding:10px;margin:-6px -3px}
+  .dl-acts{gap:2px}.dl-acts .icon-btn{width:38px;height:38px;margin:-4px 0}
   .icon-btn.sm{padding:11px;margin:-9px}
   .hd-ib{min-width:44px;height:44px}
   .hd-zoom button,.hd3-turn button{width:44px;height:44px}
@@ -1335,25 +1372,25 @@ main.wide{max-width:1500px}
         <div class="hub-status" id="hubStatus"></div>
       </div>
       <div class="hub-col left">
-        <button class="tile" data-tab="schedule" style="--tx:-0.6691;--ty:-0.7431"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18"/></svg></span><b>Schedule</b></button>
-        <button class="tile" data-tab="gym" style="--tx:-0.9717;--ty:-0.2363"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg></span><b>Gym</b></button>
-        <button class="tile" data-tab="money" style="--tx:-0.9356;--ty:0.353"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c0-1.4-1.3-2.5-3-2.5s-3 1.1-3 2.5 1.3 2.2 3 2.5 3 1.1 3 2.5-1.3 2.5-3 2.5-3-1.1-3-2.5"/></svg></span><b>Money</b></button>
-        <button class="tile" data-tab="rent" style="--tx:-0.5736;--ty:0.8192"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.6L12 3l9 7.6"/><path d="M5.6 9.4V20a1 1 0 001 1h10.8a1 1 0 001-1V9.4"/><path d="M9.7 21v-6.2h4.6V21"/></svg></span><b>Rent</b></button>
+        <button class="tile" data-tab="schedule" style="--tx:-0.6428;--ty:-0.7660"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9h18"/></svg></span><b>Schedule</b></button>
+        <button class="tile" data-tab="gym" style="--tx:-0.9397;--ty:-0.3420"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg></span><b>Gym</b></button>
+        <button class="tile" data-tab="money" style="--tx:-0.9848;--ty:0.1736"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c0-1.4-1.3-2.5-3-2.5s-3 1.1-3 2.5 1.3 2.2 3 2.5 3 1.1 3 2.5-1.3 2.5-3 2.5-3-1.1-3-2.5"/></svg></span><b>Money</b></button>
+        <button class="tile" data-tab="rent" style="--tx:-0.7660;--ty:0.6428"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.6L12 3l9 7.6"/><path d="M5.6 9.4V20a1 1 0 001 1h10.8a1 1 0 001-1V9.4"/><path d="M9.7 21v-6.2h4.6V21"/></svg></span><b>Rent</b></button>
+        <button class="tile" data-tab="deals" style="--tx:-0.3420;--ty:0.9397"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.6 13.4L13.4 20.6a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8z"/><circle cx="7.5" cy="7.5" r="1.3" fill="currentColor" stroke="none"/></svg></span><b>Deals</b></button>
       </div>
       <div class="hub-figure">
         <img src="hero-atlas-hub.png?v=38" fetchpriority="high" decoding="async" alt="Classical statue in modern tactical gear"
              onerror="this.remove()">
       </div>
       <div class="hub-col right">
-        <button class="tile" data-tab="deals" style="--tx:0.6691;--ty:-0.7431"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.6 13.4L13.4 20.6a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8z"/><circle cx="7.5" cy="7.5" r="1.3" fill="currentColor" stroke="none"/></svg></span><b>Deals</b></button>
         <button class="tile" data-tab="house" style="--tx:0.9135;--ty:-0.4067"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="1.5"/><path d="M3 12h6M13 3v6M13 13v8M13 13h8"/></svg></span><b>House</b></button>
-        <button class="tile" data-tab="goals" style="--tx:0.9945;--ty:0.1045"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></span><b>Goals</b></button>
-        <button class="tile" data-tab="chores" style="--tx:0.809;--ty:0.5878"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21l4-1 12-12-3-3L4 17l-1 4zM14 4l3 3M12 21h9"/></svg></span><b>Chores</b></button>
-        <button class="tile" data-tab="wardrobe" style="--tx:0.4384;--ty:0.8988"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8.5 3.5L12 5l3.5-1.5L20 6l-1.6 3.6L16 9v11H8V9l-2.4.6L4 6z"/></svg></span><b>Wardrobe</b></button>
+        <button class="tile" data-tab="goals" style="--tx:0.9986;--ty:0.0523"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></span><b>Goals</b></button>
+        <button class="tile" data-tab="chores" style="--tx:0.8660;--ty:0.5000"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21l4-1 12-12-3-3L4 17l-1 4zM14 4l3 3M12 21h9"/></svg></span><b>Chores</b></button>
+        <button class="tile" data-tab="wardrobe" style="--tx:0.2588;--ty:0.9659"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8.5 3.5L12 5l3.5-1.5L20 6l-1.6 3.6L16 9v11H8V9l-2.4.6L4 6z"/></svg></span><b>Wardrobe</b></button>
       </div>
      </div>
     </div>
-    <div class="hub-foot"><span id="ver">v82</span><button class="linkish" type="button" onclick="atlasIntro()">Play intro</button></div>
+    <div class="hub-foot"><span id="ver">v83</span><button class="linkish" type="button" onclick="atlasIntro()">Play intro</button></div>
   </section>
 
   <!-- ---------- SECTION SHELL ---------- -->
@@ -1453,7 +1490,7 @@ async function submitGuard(e, fn){
 }
 
 if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-console.log('Atlas v82');
+console.log('Atlas v83');
 
 // if a file is dropped outside the import box, don't let the browser navigate away to the PDF
 window.addEventListener('dragover', e => e.preventDefault());
@@ -1486,7 +1523,9 @@ document.getElementById('authForm').addEventListener('submit', async e => {
   if(!signupMode) msg.textContent = '';
   if(signupMode){ msg.className = 'auth-msg ok'; msg.textContent = 'Account created! If asked, confirm via the email we sent — then sign in.'; signupMode = false; toggleAuthMode(); toggleAuthMode(); }
 });
-['signOutBtn','signOutHub'].forEach(id => document.getElementById(id).addEventListener('click', () => sb.auth.signOut()));
+['signOutBtn','signOutHub'].forEach(id => document.getElementById(id).addEventListener('click', async () => {   // v83: asks first — it sits in a corner of every screen
+  if(await ask({title: 'Sign out?', body: 'You will need your email and password to sign back in.', ok: 'Sign out', danger: true})) sb.auth.signOut();
+}));
 async function forgotPassword(){
   const typed = authEmail.value.trim();
   if(typed) return sendReset(typed);
@@ -2922,7 +2961,7 @@ function liveOpen(){
         <div class="lv-sub"><span id="liveClock">0:00</span><span id="liveStats"></span>
           <button class="lv-pill" id="livePill" type="button" hidden onclick="restViewOpen('rest')"><i></i>Rest <b></b></button></div></div>
       <button class="icon-btn" type="button" id="liveSnd" onclick="sndToggle()"></button>
-      <button class="btn" type="button" onclick="finishSheet()">Finish</button>
+      <button class="btn-ghost lv-fin" type="button" onclick="finishSheet()">Finish</button>
     </div>
     <div class="lv-prog" id="liveProg"></div>
     <div class="lv-stage">
@@ -3510,10 +3549,10 @@ function finPaint(){
   document.getElementById('finStats').innerHTML = `<div><b>${min}</b><span>min</span></div><div><b>${sets}</b><span>sets</span></div><div><b>${vol ? gnum(vol) : '—'}</b><span>kg volume</span></div>`;
   list.innerHTML = rows.map((r, i) => `<div class="fin-row${r.skip ? ' skip' : ''}">${exIcon(r.row.exercise)}
     <span class="grow">${esc(r.row.exercise)}</span>
-    ${r.skip ? `<button class="linkish" type="button" onclick="gymDraft.items[${i}].keep=true;draftSave();finPaint()">not logged · keep anyway</button>`
+    ${r.skip ? `<span class="fin-m">Not logged</span><button class="btn-ghost fin-keep" type="button" onclick="gymDraft.items[${i}].keep=true;draftSave();finPaint()">Keep</button>`
       : `<b>${setLabel({ex: r.row.exercise, sets: r.row.sets, reps: r.row.reps, kg: r.row.weight_kg})}</b>`}</div>`).join('');
   const hint = document.getElementById('finHint'), nSkip = rows.length - kept.length;
-  if(hint) hint.textContent = nSkip ? plural(nSkip, 'exercise') + ' skipped' : rows.some(r => r.tracked) ? 'Logged sets are what gets saved' : 'Saved as planned';
+  if(hint) hint.textContent = nSkip ? nSkip + ' skipped' : rows.some(r => r.tracked) ? 'Logged sets are what gets saved' : 'Saved as planned';
   const btn = document.getElementById('finishBtn'); if(btn) btn.disabled = !kept.length;
 }
 async function finishSession(){
@@ -4862,7 +4901,7 @@ views.rent = async function(){
       <img class="mast-art" src="hero-rent.png" alt="" onerror="this.remove()">
     </div>
     ${subnav('rent', [['checks', 'Checks'], ['electricity', 'Electricity'], ['water', 'Water']])}
-    ${pane('rent', 'checks', `<div class="lead" id="rtLead"></div><div id="leaseBlock"><div class="empty">Loading…</div></div>`)}
+    ${pane('rent', 'checks', `<div class="lead last-wide" id="rtLead"></div><div id="leaseBlock"><div class="empty">Loading…</div></div>`)}
     ${pane('rent', 'electricity', `<div id="meter-electricity"><div class="empty">Loading…</div></div>`)}
     ${pane('rent', 'water', `<div id="meter-water"><div class="empty">Loading…</div></div>`)}`;
   paneInit('rent');
@@ -7450,7 +7489,7 @@ function wdRender(){
   const lead = document.getElementById('wdLead'); if(lead) lead.innerHTML = [
     statTile('Pieces', mine.length, mine.length ? `${plural(mine.filter(x => wdSlotOf(x.kind) === 'top').length, 'top')} · ${mine.filter(x => wdSlotOf(x.kind) === 'bottom').length} bottoms · ${mine.filter(x => x.kind === 'shoes').length} shoes` : 'nothing imported yet'),
     statTile('Spent', NIS(Math.round(spent)), mine.length ? 'on what you kept' : ''),
-    statTile('Measured', mine.filter(x => +x.length_cm).length + ' / ' + mine.filter(x => wdSlotOf(x.kind)).length, 'pieces with a taped length · the rest are brand-chart estimates'),
+    statTile('Measured', mine.filter(x => +x.length_cm).length + ' / ' + mine.filter(x => wdSlotOf(x.kind)).length, 'taped by hand · the rest from size charts'),
   ].join('');
   const prep = document.getElementById('wdPrepBtn'), todo = mine.filter(x => wdSlotOf(x.kind) && x.img && !x.cut_path).length;
   if(prep){ prep.hidden = !todo || !sb.storage; prep.textContent = W2.preparing ? 'Preparing…' : `Prepare photos (${todo})`; prep.disabled = !!W2.preparing; }
