@@ -612,6 +612,7 @@ input[type=range]{padding:0;background:transparent;border:0;height:30px;accent-c
 .exa.pull{animation-name:exaPull}
 .exa.cyc{animation:exaCyc var(--exd,1.2s) steps(20,jump-none) infinite}
 .ls:not(.cur) .exa{animation-play-state:paused}
+.exa.exa-none{background-color:transparent}   /* v82: waiting for its strip (exaGet) — empty, never an ink square */
 @keyframes exaRep{
   0%,14%{-webkit-mask-position:0 0;mask-position:0 0;animation-timing-function:steps(20,jump-none)}
   56%,62%{-webkit-mask-position:100% 0;mask-position:100% 0;animation-timing-function:steps(20,jump-none)}
@@ -1352,7 +1353,7 @@ main.wide{max-width:1500px}
       </div>
      </div>
     </div>
-    <div class="hub-foot"><span id="ver">v81</span><button class="linkish" type="button" onclick="atlasIntro()">Play intro</button></div>
+    <div class="hub-foot"><span id="ver">v82</span><button class="linkish" type="button" onclick="atlasIntro()">Play intro</button></div>
   </section>
 
   <!-- ---------- SECTION SHELL ---------- -->
@@ -1452,7 +1453,7 @@ async function submitGuard(e, fn){
 }
 
 if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-console.log('Atlas v81');
+console.log('Atlas v82');
 
 // if a file is dropped outside the import box, don't let the browser navigate away to the PDF
 window.addEventListener('dragover', e => e.preventDefault());
@@ -2194,12 +2195,76 @@ const EX_ANIM = {
   "Stair Climber": ["stair-climber", "C", 1.8],
   "_fallback": ["fallback", "L"]
 };
+/* v82: strips load in the order you see them. Before, every figure on a screen asked for its strip at once (the
+   picker 49 small ones, the live room every exercise's 384 px one), so the figure you were looking at came in
+   with the last of them. Now a figure whose strip is not loaded yet carries the url in data-m: a small one has no
+   mask (.exa-none, empty), the live tile shows its small strip meanwhile (same 20 frames and geometry, usually
+   cached from the list) and swaps to the engraved one once that has downloaded and decoded. exaMO notices every
+   new figure, exaIO loads the ones on screen at once, and exaRun trickles the rest in three at a time once those
+   are in (the live room's current page outward, then page order), so a row further down or the next exercise is
+   ready before you get to it. Figures in a hidden screen wait until it opens. A strip already loaded is written
+   with its mask straight away. A failed download keeps the small strip and is tried again after 20 s. */
+const _exaHave = new Set(), _exaGet = new Map(), _exaFail = new Map();
+let _exaVis = 0, _exaBg = 0, _exaT = 0;
 function exStrip(name, big, cls){
-  const a = EX_ANIM[exCanon(name)] || EX_ANIM._fallback, u = `url(anim/${big ? '' : 'sm/'}${a[0]}.webp)`;
-  return `<span class="exi exa${a[1] === 'L' ? ' pull' : a[1] === 'C' ? ' cyc' : ''}${cls ? ' ' + cls : ''}" style="${a[2] ? `--exd:${a[2]}s;` : ''}-webkit-mask-image:${u};mask-image:${u}" aria-hidden="true"></span>`;
+  const a = EX_ANIM[exCanon(name)] || EX_ANIM._fallback, sm = `anim/sm/${a[0]}.webp`, want = big ? `anim/${a[0]}.webp` : sm;
+  const now = _exaHave.has(want) ? want : big ? sm : '', mask = now ? `-webkit-mask-image:url(${now});mask-image:url(${now})` : '';
+  return `<span class="exi exa${a[1] === 'L' ? ' pull' : a[1] === 'C' ? ' cyc' : ''}${now ? '' : ' exa-none'}${cls ? ' ' + cls : ''}"${now === want ? '' : ` data-m="${want}"`} style="${a[2] ? `--exd:${a[2]}s;` : ''}${mask}" aria-hidden="true"></span>`;
 }
 const exIcon = (name, cls) => exStrip(name, false, cls);     // small: lists, Up next, plan sheet, picker
 const exFig = name => exStrip(name, true);                    // big: the live-room tile
+function exaSet(e, u){
+  e.style.webkitMaskImage = e.style.maskImage = `url(${u})`;
+  e.classList.remove('exa-none'); delete e.dataset.m;
+  if(exaIO) exaIO.unobserve(e);
+}
+/* download + decode a strip once, then give every figure waiting for it its mask */
+function exaGet(u){
+  let p = _exaGet.get(u);
+  if(!p){
+    const img = new Image();
+    p = new Promise(res => {
+      img.onload = () => img.decode().then(() => res(true), () => res(true));   // loaded is enough; decode() only warms it
+      img.onerror = () => res(false);
+      img.crossOrigin = 'anonymous';   // masks are fetched in cors mode: match it, or the mask downloads the strip again
+      img.src = u;
+    }).then(ok => {
+      if(ok) _exaHave.add(u); else { _exaGet.delete(u); _exaFail.set(u, Date.now()); setTimeout(exaPump, 20500); }
+      document.querySelectorAll('.exa[data-m]').forEach(e => { if(e.dataset.m === u && (ok || e.classList.contains('exa-none'))) exaSet(e, u); });
+      return ok;
+    });
+    _exaGet.set(u, p);
+  }
+  return p;
+}
+const exaIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => {
+  for(const x of es) if(x.isIntersecting && x.target.dataset.m){ _exaVis++; exaGet(x.target.dataset.m).finally(() => { _exaVis--; exaPump(); }); }
+  exaPump(250);
+}, {rootMargin: '120px'}) : null;
+function exaPump(ms){ clearTimeout(_exaT); _exaT = setTimeout(exaRun, ms || 0); }
+function exaRun(){
+  if(_exaVis) return;                      // what is on screen first; its loads pump again when they finish
+  const now = Date.now(), seen = new Set();
+  const rank = e => { const s = e.closest('#liveTrack .ls[data-i]'); return s ? Math.abs(+s.dataset.i - _liveAt) : 1e3; };
+  const wait = [...document.querySelectorAll('.exa[data-m]')].filter(e => {
+    const u = e.dataset.m; if(seen.has(u) || _exaGet.has(u) || now - (_exaFail.get(u) || 0) < 20000 || !e.getClientRects().length) return false;
+    seen.add(u); return true;
+  }).sort((a, b) => rank(a) - rank(b));
+  while(_exaBg < 3 && wait.length){ _exaBg++; exaGet(wait.shift().dataset.m).finally(() => { _exaBg--; exaPump(); }); }
+}
+new MutationObserver(ms => {
+  let add = false;
+  for(const m of ms){
+    for(const n of m.addedNodes) if(n.nodeType === 1)
+      for(const e of n.matches('.exa[data-m]') ? [n] : n.querySelectorAll('.exa[data-m]')){
+        if(_exaHave.has(e.dataset.m)) exaSet(e, e.dataset.m);           // loaded between building the html and inserting it
+        else { add = true; exaIO ? exaIO.observe(e) : exaGet(e.dataset.m); }
+      }
+    if(exaIO) for(const n of m.removedNodes) if(n.nodeType === 1)
+      for(const e of n.matches('.exa[data-m]') ? [n] : n.querySelectorAll('.exa[data-m]')) exaIO.unobserve(e);
+  }
+  if(add) exaPump(300);
+}).observe(document.documentElement, {childList: true, subtree: true});
 /* ---------- live session draft ----------
    Logging happens at the gym, so the in-progress session lives in localStorage and is
    written to Supabase once, on Finish. A locked phone or dead gym wifi can't lose it. */

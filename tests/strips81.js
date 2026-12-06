@@ -2,7 +2,7 @@
 // anim/sm/<slug>.webp 20×128 px), every exIcon/exFig draws an .exa mask and no SVG pictogram is left, in every
 // section that shows an exercise: the picker, the exercise list, the live tile, the Up next line, the plan sheet,
 // the rest view and the finish list. Figures animate (rep loops and cardio cycles at their own pace); reduced
-// motion holds the first frame. run: NODE_PATH=$(npm root -g) node tests/strips81.js   (CHROME=1: installed Chrome)
+// motion holds the first frame. v82: figures load lazily (tests/load82.js checks the order). run: NODE_PATH=$(npm root -g) node tests/strips81.js   (CHROME=1: installed Chrome)
 const { chromium, serve, stub, killIntro } = require('./base');
 (async () => {
   const srv = serve(), port = srv.address().port, b = await chromium.launch(process.env.CHROME ? { channel: 'chrome' } : {});
@@ -28,14 +28,17 @@ const { chromium, serve, stub, killIntro } = require('./base');
       check('all 49 catalogue exercises are mapped', names >= 49, String(names));
       const fb = await page.evaluate(() => [exIcon('My odd lift'), exFig('My odd lift'), exIcon('Squat'), exFig('Squat'), exIcon('Treadmill')]);
       check('custom names get the dumbbell strip', /anim\/sm\/fallback\.webp/.test(fb[0]) && /anim\/fallback\.webp/.test(fb[1]), fb[0].slice(0, 120));
-      check('exIcon is the small strip, exFig the big one', /anim\/sm\/squat\.webp/.test(fb[2]) && /anim\/squat\.webp/.test(fb[3]) && !/sm\//.test(fb[3]));
-      check('cardio cycles carry their own pace', /class="exi exa cyc"/.test(fb[4]) && /--exd:1\.1s/.test(fb[4]), fb[4].slice(0, 90));
+      // v82: the strip a figure wants is its data-m until loaded (then the mask itself); the big tile shows its small strip meanwhile
+      const want = h => (h.match(/data-m="([^"]+)"/) || h.match(/mask-image:url\(([^)]+)\)/) || [])[1];
+      check('exIcon is the small strip, exFig the big one', want(fb[2]) === 'anim/sm/squat.webp' && want(fb[3]) === 'anim/squat.webp', want(fb[2]) + ' / ' + want(fb[3]));
+      check('the big tile shows the small strip until its own is loaded', /mask-image:url\(anim\/(sm\/)?squat\.webp\)/.test(fb[3]) && !/exa-none/.test(fb[3]), fb[3].slice(0, 160));
+      check('cardio cycles carry their own pace', /class="exi exa cyc[ "]/.test(fb[4]) && /--exd:1\.1s/.test(fb[4]), fb[4].slice(0, 90));
     }
 
     // picker: every catalogue figure is Atlas
     await page.evaluate(() => startFree()); await sleep(600);
     let r = await page.evaluate(() => ({ exa: document.querySelectorAll('#pickBody .exa').length, svg: document.querySelectorAll('svg.exi, .exi-anim, g.mv').length,
-      sm: [...document.querySelectorAll('#pickBody .exa')].every(e => /anim\/sm\//.test(e.style.maskImage || e.style.webkitMaskImage)) }));
+      sm: [...document.querySelectorAll('#pickBody .exa')].every(e => /anim\/sm\//.test(e.dataset.m || e.style.maskImage || e.style.webkitMaskImage)) }));
     check(`${tag}: picker shows Atlas for every exercise`, r.exa >= 49 && r.sm, `${r.exa} figures`);
     check(`${tag}: no SVG pictograms left`, r.svg === 0, String(r.svg));
     const an = await page.evaluate(() => { const a = document.getAnimations().filter(a => /^exa(Rep|Pull|Cyc)$/.test(a.animationName));
