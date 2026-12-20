@@ -7,16 +7,13 @@ const OUT = process.argv[2] || '/tmp/atlas-phone-audit'; fs.mkdirSync(OUT, { rec
 const MIN = +(process.env.MIN || 40);
 const SCREENS = [['home'], ['schedule', 'today'], ['schedule', 'calendar'], ['schedule', 'upcoming'], ['gym', 'today'], ['gym', 'history'], ['gym', 'progress'], ['gym', 'records'],
   ['money', 'overview'], ['money', 'charges'], ['money', 'insights'], ['money', 'recurring'], ['rent', 'checks'], ['rent', 'electricity'], ['rent', 'water'],
-  ['goals', 'active'], ['goals', 'done'], ['chores', 'due'], ['chores', 'all'], ['wardrobe', 'figure'], ['wardrobe', 'closet'], ['wardrobe', 'matches'],
-  ['deals', 'today'], ['deals', 'watch'], ['deals', 'history'], ['house']];
+  ['goals', 'active'], ['goals', 'done'], ['chores', 'due'], ['chores', 'all']];
 // sheets: [section, label, js that opens it]
 const SHEETS = [
   ['schedule', 'event-new', "eventSheet()"], ['schedule', 'program', "programSheet()"],
   ['gym', 'kind', "kindSheet()"], ['gym', 'picker', "startFree()"], ['gym', 'workout', "woSheet(window._gymWos[0].id)"],
   ['money', 'expense-new', "expenseSheet()"], ['money', 'expense', "expenseSheet((window._monthExpenses||[])[0]?.id)"], ['money', 'budget', "budgetSheet()"], ['money', 'import', "importSheet()"],
   ['goals', 'goal-new', "goalSheet()"], ['chores', 'chore-new', "choreSheet()"], ['rent', 'reading-new', "readingSheet('electricity')"],
-  ['wardrobe', 'item', "wdDetail((window.W2&&W2.items||[])[0]?.id)"], ['deals', 'detail', "document.querySelector('#dlGrid .dl-card .dl-img')?.click()"],
-  ['house', 'library', "hdLibSheet()"],
 ];
 const LIVE = [['live-focus', "startKind('A');beginSession()"], ['live-plan', "livePlan()"], ['live-rest', "closeSheet();liveLog(0)"], ['live-finish', "restSkip();finishSheet()"]];
 

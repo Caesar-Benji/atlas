@@ -71,13 +71,13 @@ const killIntro = page => page.evaluate(() => { const w = document.querySelector
   console.log(fontsOk ? 'desktop home: measured in Space Grotesk' : 'desktop home: Space Grotesk did not load (offline?), measured in the fallback font');
 
   // ---------- phone ----------
-  const SECS = ['schedule', 'gym', 'money', 'rent', 'goals', 'chores', 'house', 'wardrobe', 'deals'];
+  const SECS = ['schedule', 'gym', 'money', 'rent', 'goals', 'chores'];
   for (const fixture of ['demo', 'worst', 'empty']) for (const [w, h] of [[390, 844], [320, 700]]) {
     const { ctx, page, errs } = await open(w, h, true, fixture);
     const tag = `phone ${w} ${fixture}:`;
     // rows: tops within 24 px of each other (the touch sway tilts the stage, so one row's tops differ by a few px)
     const rows = await page.evaluate(() => { const t = [...document.querySelectorAll('#hub .tile')].map(e => e.getBoundingClientRect().top).sort((a, b) => a - b); const r = []; t.forEach(y => { if (r.length && y - r[r.length - 1].y < 24) r[r.length - 1].k++; else r.push({ y, k: 1 }); }); return r.map(x => x.k); });
-    check(`${tag} home tiles 3 a row`, rows.length === 3 && rows.every(k => k === 3), rows.join('+'));
+    check(`${tag} home tiles 3 a row`, rows.length === 2 && rows.every(k => k === 3), rows.join('+'));
     for (const sec of SECS) {
       await page.evaluate(s => { location.hash = '#' + s; }, sec); await sleep(900);
       const panes = await page.evaluate(() => [...document.querySelectorAll('#main .subnav button[data-pane]')].map(e => e.dataset.pane));
