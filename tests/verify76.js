@@ -23,7 +23,7 @@ async function open(b, { w, h, touch, reduced = false }) {
   await page.evaluate(() => { const f = document.querySelector('[aria-label="Fixture"]'); if (f) f.style.display = 'none'; });
   // a session holding the three v80 lifts and one of the v81 ones
   await page.evaluate(() => startKind('A')); await sleep(500);
-  await page.click('#pickGo'); await sleep(700);
+  await page.click('#pickGo'); await sleep(2500);   // v82 loads the engraved strips one page after another
   await page.evaluate(() => {
     const mk = ex => ({ ex, sets: 3, reps: 8, kg: 60, done: 0 });
     gymDraft.items = [gymDraft.items.find(i => i.ex === 'Bench Press') || mk('Bench Press'), mk('Squat'), mk('Lat Pulldown'), mk('Deadlift')];

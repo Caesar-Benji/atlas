@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Atlas — Your life, organized</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2323221f'/%3E%3Cstop offset='1' stop-color='%234a4741'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M24 6 L40 42 M24 6 L8 42 M13 30 Q24 22 35 30' fill='none' stroke='url(%23g)' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preload" as="image" href="hero-atlas-rifle.png?v=49">
@@ -27,7 +27,7 @@
   --bg:#f3f2ef; --surface:#fbfaf8; --surface2:#eceae6; --border:#dcd9d3;
   --text:#1a1a18; --muted:#78756e; --accent:#23221f; --accent2:#4a4741;
   --grad:linear-gradient(135deg,#2b2a27,#45423c);
-  --on-ink:#faf9f7;
+  --on-ink:#faf9f7; --ink:#1c1b19;   /* --ink: the rest screen, edge to edge (page, status bar and home-indicator strip too) */
   --red:#9b463a; --amber:#8a6b22; --green:#4a6a44;
   --radius:12px; --shadow:0 1px 2px rgba(26,26,24,.06);
   /* motion: three curves and a duration scale — every transition below uses these, nothing is hand-rolled */
@@ -577,7 +577,7 @@ input[type=range]{padding:0;background:transparent;border:0;height:30px;accent-c
 .wheel-col.frac .wheel-row{justify-content:flex-start;padding-left:9px}
 .wheel-col.int .wheel-row.on{padding-right:1px}
 .wheel-col.frac .wheel-row.on{padding-left:1px}
-.wheel-win.two{background:linear-gradient(var(--border),var(--border)) 55.56% 0/1px 100% no-repeat}
+.wheel-win.two{background:linear-gradient(var(--border),var(--border)) 55.56% 9px/1px 16px no-repeat,linear-gradient(var(--border),var(--border)) 55.56% 77px/1px 16px no-repeat}   /* v85: two ticks, not a line running into the card's border */
 .btn.ico{display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .ex-vol{font-size:11px;color:var(--muted);text-align:right;white-space:nowrap}
 
@@ -685,14 +685,15 @@ input[type=range]{padding:0;background:transparent;border:0;height:30px;accent-c
 .live{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;animation:liveIn 420ms var(--spring) both;transition:opacity var(--t-sheet) var(--ease-out),transform var(--t-sheet) var(--ease-out)}
 .live.closing{opacity:0;transform:translateY(14px);pointer-events:none}
 @keyframes liveIn{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
-.lv-head{display:flex;align-items:center;gap:4px;padding:calc(6px + env(safe-area-inset-top)) 10px 2px;flex:none;position:relative;z-index:2}
+.lv-head{display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,auto) minmax(max-content,1fr);align-items:center;gap:4px;padding:calc(6px + env(safe-area-inset-top)) 10px 2px;flex:none;position:relative;z-index:2}
 .lv-head .icon-btn{width:44px;height:44px;align-items:center;justify-content:center;border-radius:12px;color:var(--text);flex:none}
 .lv-head .icon-btn svg{width:21px;height:21px}
 .lv-head .btn,.lv-head .lv-fin{padding:10px 16px;font-size:13.5px;border-radius:12px;flex:none;margin-left:2px}
 .lv-head .lv-fin{color:var(--text);min-height:40px}   /* v83: an outline — the screen has one dark button, the set CTA */
-.lv-ttl{flex:1;min-width:0;text-align:center;line-height:1.2}
+.lv-l,.lv-r{display:flex;align-items:center}.lv-r{justify-content:flex-end}
+.lv-ttl{min-width:0;text-align:center;line-height:1.2}
 .lv-ttl b{display:block;font-size:14px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lv-sub{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;font-variant-numeric:tabular-nums;min-height:20px}
+.lv-sub{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;font-variant-numeric:tabular-nums;min-height:24px}
 .lv-sub small{font:inherit;color:inherit}
 .lv-sub.resting #liveStats{display:none}
 .lv-pill{display:inline-flex;align-items:center;gap:6px;border:none;background:var(--accent);color:var(--on-ink);border-radius:99px;padding:3px 10px 3px 8px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;animation:pillIn 380ms var(--spring-b) both}
@@ -761,7 +762,7 @@ input[type=range]{padding:0;background:transparent;border:0;height:30px;accent-c
 .lv-cta{flex:1;min-width:0;height:58px;border-radius:17px;font-size:17px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;justify-content:center;gap:9px;box-shadow:0 12px 26px -14px rgba(26,26,24,.6);white-space:nowrap}
 .lv-cta svg{width:19px;height:19px;flex:none}
 /* rest: the whole room goes to ink, the countdown is the screen */
-.lrv{position:absolute;inset:0;z-index:5;background:radial-gradient(130% 85% at 50% 32%,#373530 0%,#1c1b19 72%);color:var(--on-ink);display:flex;flex-direction:column;touch-action:none;opacity:0;visibility:hidden;transform:translateY(32px) scale(.985);transition:opacity 220ms var(--ease-out),transform 260ms var(--ease-out),visibility 0s linear 260ms}
+.lrv{position:absolute;inset:0;z-index:5;background:var(--ink) radial-gradient(circle min(37vh,420px) at 50% 37%,#33312d 0%,var(--ink) 100%);color:var(--on-ink);display:flex;flex-direction:column;touch-action:none;opacity:0;visibility:hidden;transform:translateY(32px) scale(.985);transition:opacity 220ms var(--ease-out),transform 260ms var(--ease-out),visibility 0s linear 260ms}
 .lrv.on{opacity:1;visibility:visible;transform:none;transition:opacity 240ms var(--ease-out),transform 560ms var(--spring-b),visibility 0s}
 .lrv .exi{color:var(--on-ink)}
 .lrv-in{flex:1;width:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:14px;padding:calc(8px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom))}
@@ -881,7 +882,7 @@ body.live-on #toast{z-index:80;bottom:calc(150px + env(safe-area-inset-bottom))}
 .fin-list{display:flex;flex-direction:column;gap:6px;margin:12px 0 4px}
 .fin-row{display:flex;align-items:center;gap:10px;font-size:13.5px;padding:7px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface2)}
 .fin-row .exi{width:28px;height:28px;object-fit:contain;flex:none}
-.fin-row .grow{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fin-row .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fin-row b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .fin-row.skip{opacity:.6}.fin-row.skip .grow{text-decoration:line-through}
 .fin-row .fin-m{font-size:12px;color:var(--muted);white-space:nowrap;margin-left:auto}
@@ -1050,6 +1051,117 @@ bdi{unicode-bidi:isolate}
 @keyframes ptrSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){ .ds-on > *{transition:none} #ptr.spin svg{animation-duration:2s} }
 
+/* ================= v85: phone and computer pass =================
+   viewport-fit=cover: the page owns the whole screen, so every edge pays its own safe-area inset.
+   html.ink: while the rest / go / done screen is up, whatever lies outside the page (status bar tint, the strip
+   under the home indicator, overscroll) is the same ink — before, iPhones showed paper bands above and below it. */
+#authScreen,#app,#hub{min-height:100dvh}
+html.ink,html.ink body{background:var(--ink)}
+.topbar{padding-top:calc(10px + env(safe-area-inset-top));padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
+#hub{padding-top:calc(28px + env(safe-area-inset-top));padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+main{padding-left:max(36px,env(safe-area-inset-left));padding-right:max(36px,env(safe-area-inset-right))}
+.lv-head,.lv-stage,.lv-bar,.lrv{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+.lv-stage,.lrv{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.lv-bar{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+@media(max-width:760px){
+  .topbar{padding-top:calc(8px + env(safe-area-inset-top));padding-left:12px;padding-right:12px}
+  #hub{padding-top:calc(20px + env(safe-area-inset-top));padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+}
+@media(max-width:560px){ main{padding-left:16px;padding-right:16px} .sheet{border-width:1px 0 0} }   /* a drawer has one free edge */
+.mast-sub{text-wrap:pretty}
+.btn.ico svg{width:15px;height:15px;flex:none}
+/* workout types: the hint has its own line, and "Up next" never narrows the text */
+.kind-opt{position:relative}
+.kind-opt .pill{position:absolute;top:11px;right:12px}
+/* finish review */
+@media(max-width:560px){
+  .kind-opt .t small{display:block;margin:1px 0 0}
+  #finBg .sheet-foot{flex-wrap:wrap;gap:8px 10px}
+  #finBg .sheet-foot .n{flex:0 0 100%;text-align:center;font-size:12px}
+  #finBg .sheet-foot button{flex:1}
+  .sess-live{flex-wrap:nowrap!important;align-items:baseline!important;gap:8px!important}
+}
+.sess-live .rest-of{min-width:0}
+/* the countdown is sized by its ring, so it can't outgrow it on any screen */
+.lrv-ring{container-type:inline-size}
+.lrv-t b{font-size:29cqw}
+.lrv-t span{font-size:clamp(11px,4.2cqw,14px);margin-top:3cqw;max-width:74%}
+.lv-keys{display:none}
+@media(max-width:380px){ .lv-w{display:none} .lrv-next .adj{font-size:0} }
+/* the session keeps a way back on every screen while the room is minimised */
+#sessMini{position:fixed;z-index:42;right:24px;bottom:calc(24px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:9px;height:46px;padding:0 17px 0 15px;border:none;border-radius:99px;background:var(--grad);color:var(--on-ink);font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 12px 26px -12px rgba(26,26,24,.6);animation:pillIn 380ms var(--spring-b) both;transition:transform var(--t-press) var(--ease-out)}
+#sessMini[hidden]{display:none}
+#sessMini:active{transform:scale(.96)}
+#sessMini i{width:7px;height:7px;border-radius:50%;background:var(--on-ink);animation:inkPulse 1.2s ease-in-out infinite}
+#sessMini span{opacity:.72}
+@media(max-width:760px){
+  #sessMini{right:auto;left:50%;margin-left:-105px;width:210px;justify-content:center;bottom:calc(88px + env(safe-area-inset-bottom))}
+  body.at-home #sessMini{bottom:calc(10px + env(safe-area-inset-bottom))}
+  body.at-home.mini-on .hub-foot{visibility:hidden}
+  body.mini-on #toast{bottom:calc(146px + env(safe-area-inset-bottom))}
+  body.mini-on #shell main{padding-bottom:calc(168px + env(safe-area-inset-bottom))}
+}
+/* a computer: figure on the left, name, wheels and sets on the right; header, progress and bar share one 920 px column */
+@media(min-width:900px) and (min-height:560px){
+  .live{--lw:920px}
+  .lv-head{padding-left:max(20px,calc(50% - var(--lw) / 2));padding-right:max(20px,calc(50% - var(--lw) / 2));padding-top:14px}
+  .lv-prog{max-width:calc(var(--lw) + 32px)}
+  .ls-in{max-width:var(--lw);padding:12px 64px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);grid-template-rows:1fr auto auto auto auto auto auto 1fr;column-gap:clamp(36px,5vw,72px);align-items:center;justify-items:start;text-align:left}
+  .ls-in>*{grid-column:2}
+  .ls-top{grid-row:2;margin-bottom:10px}.ls-name{grid-row:3;font-size:38px}.ls-last{grid-row:4;font-size:14px}
+  .live .ls-wheels{grid-row:5;margin:26px 0 0;max-width:none}
+  .live .ls-wheels.cardio{max-width:300px}
+  .ls-sets{grid-row:6;align-items:flex-start;margin-top:22px}
+  .set-dots.lg{justify-content:flex-start}
+  .lv-keys{display:block;grid-row:7;margin-top:20px;font-size:12px;color:var(--muted)}
+  .ls-fig{grid-column:1;grid-row:1/-1;justify-self:end;width:min(100%,360px,48vh);height:auto;aspect-ratio:1;border-radius:40px;margin:0}
+  .ls-empty{display:flex}.ls-empty .ls-fig{width:200px}
+  .lv-bar{padding-top:14px;padding-bottom:20px;background:var(--bg);border-top:1px solid var(--border)}
+  .lv-barin{max-width:var(--lw);display:flex;align-items:center;gap:24px}
+  .lv-next{flex:1;width:auto;padding:0}
+  .lv-acts{flex:0 0 min(440px,50%)}
+  .lv-nav.prev{left:max(12px,calc(50% - 520px))}.lv-nav.next{right:max(12px,calc(50% - 520px))}
+  body.live-on #toast{bottom:112px}
+}
+@media(hover:none){ .lv-keys{display:none!important} }
+/* a tablet held upright: the phone layout, at a tablet's size */
+@media(min-width:600px) and (max-width:899px) and (min-height:900px){
+  .ls-in,.lv-barin,.lrv-in{max-width:600px}.lv-prog{max-width:632px}
+  .ls-fig{width:260px;height:260px;border-radius:48px;margin:18px 0 24px}.ls-name{font-size:38px}.ls-last{font-size:15px}
+  .live .ls-wheels{max-width:480px;margin-top:26px}.ls-sets{margin-top:26px}
+  .lrv-ring{width:420px}
+}
+/* a phone on its side: the same two columns, small, so nothing hides behind the button */
+@media(orientation:landscape) and (max-height:559px) and (min-width:560px){
+  .lv-prog{max-width:none;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}.lv-prog button{height:18px;padding:7px 0}
+  .hub-orbit .tile .ic{width:46px;height:46px;border-radius:14px}.hub-orbit .tile b{font-size:11.5px}   /* the full-size tiles ran into each other's labels */
+  .lv-head .lv-sub{min-height:18px}
+  .ls-in{max-width:760px;padding:2px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);grid-template-rows:1fr auto auto auto 1fr;column-gap:20px;align-items:center}
+  .ls-top{display:none}
+  .ls-fig{grid-column:1;grid-row:2;justify-self:center;width:clamp(64px,24vh,120px);height:clamp(64px,24vh,120px);border-radius:22px;margin:0 0 6px}
+  .ls-name{grid-column:1;grid-row:3;justify-self:center;font-size:18px;-webkit-line-clamp:2}
+  .ls-last{grid-column:1;grid-row:4;justify-self:center;font-size:11.5px;margin-top:2px}
+  .live .ls-wheels{grid-column:2;grid-row:1/5;align-self:center;margin:0;max-width:none}
+  .ls-sets{grid-column:1/-1;grid-row:5;margin-top:4px;flex-direction:row;justify-content:center}
+  .ls-sets .ls-sets-n{white-space:nowrap}
+  .set-dots.lg{flex:0 1 auto;flex-wrap:nowrap;gap:6px}.set-dots.lg button{width:36px;height:36px;font-size:13px;flex:none}
+  .lv-bar{padding-top:4px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  .lv-barin{max-width:760px;display:flex;align-items:center;gap:14px}
+  .lv-next{flex:1;width:auto;padding:0}
+  .lv-acts{flex:0 0 56%}.lv-cta,.lv-sq{height:48px}.lv-acts>.lv-sq{width:52px}
+  .lrv-in{max-width:760px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr 1fr;column-gap:40px;row-gap:12px;align-items:center;padding:calc(4px + env(safe-area-inset-top)) 20px calc(12px + env(safe-area-inset-bottom))}
+  .lrv{background-image:radial-gradient(circle min(60vh,300px) at max(24%,calc(50% - 250px)) 57%,#33312d 0%,var(--ink) 100%)}
+  .lrv:has(.lrv-done){background-image:none}
+  .lrv-top{grid-column:1/-1}
+  .lrv-ring{grid-column:1;grid-row:2/4;width:min(64vh,300px)}
+  .lrv-ctl{align-self:end}.lrv-next{align-self:start}
+  .lrv-go{grid-column:2;grid-row:2/4;text-align:left}
+  .lrv-done .lrv-sum{grid-column:1/3;grid-row:2}
+  .lrv-done .lrv-badge{display:none}.lrv-done h2{margin-bottom:10px;font-size:24px}
+  .lrv-done .lrv-dacts{grid-column:1/3;grid-row:3;flex-direction:row;justify-content:center}
+  .lrv-done .lrv-skip{max-width:280px}
+}
+
 @media(prefers-reduced-motion:reduce){
   .logo path{animation:none!important;stroke-dashoffset:0}
   .auth-hero,.auth-card{animation:fadeUp 300ms ease both}
@@ -1064,7 +1176,7 @@ bdi{unicode-bidi:isolate}
   .live.closing{transform:none}
   .lrv,.lrv.on{transform:none!important;transition:opacity 200ms ease,visibility 0s linear 200ms}
   .lrv.on{transition:opacity 200ms ease,visibility 0s}
-  .lrv.last .lrv-t b,.lv-pill,.lv-pill i,.lrv-badge{animation:none}
+  .lrv.last .lrv-t b,.lv-pill,.lv-pill i,.lrv-badge,#sessMini,#sessMini i{animation:none}
   .lv-prog i::after{transition:none}
   .lv-sq:active,.lrv-b:active,.lrv-skip:active,.lrv-next:active,.lv-nav:active{transform:none}
   .sess-live .pulse{animation:none}
@@ -1142,7 +1254,7 @@ bdi{unicode-bidi:isolate}
       </div>
      </div>
     </div>
-    <div class="hub-foot"><span id="ver">v84</span><button class="linkish" type="button" onclick="atlasIntro()">Play intro</button></div>
+    <div class="hub-foot"><span id="ver">v85</span><button class="linkish" type="button" onclick="atlasIntro()">Play intro</button></div>
   </section>
 
   <!-- ---------- SECTION SHELL ---------- -->
@@ -1224,7 +1336,8 @@ function fmtDays(n, words){
 }
 const pctInt = n => Math.round(n).toLocaleString('en-GB');
 function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
-function err(e){ console.error(e); toast(e && e.message || 'Something went wrong'); }
+function err(e){ console.error(e); const m = e && e.message || '';
+  toast(/failed to fetch|load failed|networkerror|network request failed/i.test(m) ? 'No connection. Nothing was lost, try again in a moment' : m || 'Something went wrong'); }
 // safety net: surface any uncaught error/rejection via the toast instead of vanishing silently
 window.addEventListener('unhandledrejection', e => { e.preventDefault(); err(e.reason || new Error('Something went wrong')); });
 window.addEventListener('error', e => { if(e.error) err(e.error); });
@@ -1239,7 +1352,7 @@ async function submitGuard(e, fn){
 }
 
 if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-console.log('Atlas v84');
+console.log('Atlas v85');
 
 // if a file is dropped outside the import box, don't let the browser navigate away to the PDF
 window.addEventListener('dragover', e => e.preventDefault());
@@ -1352,6 +1465,8 @@ function go(tab){
   document.getElementById('hub').classList.toggle('hidden', !home);
   document.getElementById('shell').classList.toggle('hidden', home);
   window.scrollTo(0, 0);
+  if(gymDraft === undefined) gymDraft = draftLoad();   // a session left running shows its pill on the hub too
+  if(sessRunning()){ restResume(); startTick(); } else sessAway();
   // bumping the token here cancels any section render still awaiting Supabase
   if(home){ renderStart(); renderHub(); return; }
   document.querySelectorAll('.tab[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
@@ -2056,7 +2171,7 @@ new MutationObserver(ms => {
    Logging happens at the gym, so the in-progress session lives in localStorage and is
    written to Supabase once, on Finish. A locked phone or dead gym wifi can't lose it. */
 const GYM_KEY = 'atlas_gym_draft';
-let gymDraft, _gymTick = null, _rest = null, _pickG = 'All', _pickQ = '', _pickN = 0, _exOpen = 0;
+let gymDraft, _gymTick = null, _rest = null, _pickG = 'All', _pickQ = '', _pickWas = [], _pickCur = null, _exOpen = 0;
 /* a new workout is "pending" from the moment exercises are being picked until Start is pressed:
    the clock, the rest timer and Finish only exist once it has actually begun */
 const draftPending = () => !!gymDraft && !gymDraft.id && !gymDraft.started;
@@ -2195,7 +2310,7 @@ function renderSession(){
     c.classList.add('hidden'); c.innerHTML = '';
     const n = d.items.length, done = draftDone();
     sub.className = 'mast-sub sess-live';
-    sub.innerHTML = `<span class="pulse"></span><b id="sessElapsed">0:00</b> in session · ${plural(n, 'exercise')} · ${done} of ${draftSets()} sets done<span id="sessRest"></span>${d.notes ? ' · ' + esc(d.notes) : ''}`;
+    sub.innerHTML = `<span class="pulse"></span><b id="sessElapsed">0:00</b><span class="rest-of">in session · ${plural(n, 'exercise')} · ${done} of ${draftSets()} sets done<span id="sessRest"></span>${d.notes ? ' · ' + esc(d.notes) : ''}</span>`;
     acts.innerHTML = `<button class="btn ico" type="button" onclick="liveOpen()">${ICO.play}Resume</button>
       <button class="btn-ghost" type="button" onclick="finishSheet()">Finish</button>`;
     startTick();
@@ -2298,7 +2413,8 @@ function logSet(i){
   const it = gymDraft && gymDraft.items[i]; if(!it) return;
   const setsWas = it.sets, finWas = exFinished(it), allWas = gymDraft.items.every(exFinished);
   it.done = exDone(it) + 1;
-  if(!isCardio(it.ex) && it.done > exPlanned(it)) it.sets = it.done;   // an extra set counts
+  if(!isCardio(it.ex) && it.done > exPlanned(it)){ it.sets = it.done; it.extra = (it.extra || 0) + 1; }   // an extra set counts
+  gymDraft.lastAt = Date.now();
   draftSave();
   if(_exOpen === i) _exOpen = -1;
   const all = gymDraft.items.every(exFinished), live = liveOpenNow(), justAll = all && !allWas;
@@ -2317,8 +2433,11 @@ function logSet(i){
 }
 function unlogSet(i){
   const it = gymDraft && gymDraft.items[i]; if(!it) return;
+  const grown = it.extra > 0 && exDone(it) === exPlanned(it);   // undoing a "+1" takes the extra set away again
+  if(grown){ it.extra--; it.sets = Math.max(1, exPlanned(it) - 1); }
   it.done = Math.max(0, exDone(it) - 1); draftSave();
-  if(liveOpenNow()){ liveDotsPaint(i); liveChrome(); } else gymRepaint();
+  if(_rest && _lastLog && _lastLog.ex === it.ex){ restStop(); _lastLog = null; restPaint(); }   // the rest belonged to the set just undone
+  if(liveOpenNow()){ grown ? liveSlideRedo(i) : liveDotsPaint(i); liveChrome(); } else gymRepaint();
 }
 function exToggle(i){ _exOpen = _exOpen === i ? -1 : i; renderExList(); }
 async function exDel(i){
@@ -2411,21 +2530,38 @@ function sessTotals(){
   paintTick();
 }
 /* self-clearing tickers: the router replaces #main without telling us */
-function startTick(){ clearInterval(_gymTick); _gymTick = setInterval(paintTick, 1000); paintTick(); }
+function startTick(){ clearInterval(_gymTick); _gymTick = setInterval(paintTick, 250); paintTick(); }
 const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 const elapsedSec = () => gymDraft && gymDraft.started ? Math.max(0, Math.floor((Date.now() - gymDraft.started) / 1000)) : 0;
+/* the session shows outside its room too: a pill on every other screen, and the countdown in the tab title */
+const sessRunning = () => !!(gymDraft && gymDraft.started && !gymDraft.id);
+const DOC_TITLE = document.title;
+function sessAway(){
+  const run = sessRunning(), show = run && !liveOpenNow() && window._curTab !== 'gym' && !document.getElementById('app').classList.contains('hidden');
+  let m = document.getElementById('sessMini');
+  if(show && !m){
+    document.body.insertAdjacentHTML('beforeend', '<button id="sessMini" type="button" aria-label="Back to the workout"><i></i>Workout <span></span></button>');
+    m = document.getElementById('sessMini'); m.onclick = () => { _liveMin = false; go('gym'); };
+  }
+  if(m){ m.hidden = !show; if(show){ const t = _rest ? 'rest ' + mmss(restLeft()) : mmss(elapsedSec()), sp = m.querySelector('span'); if(sp.textContent !== t) sp.textContent = t; } }
+  document.body.classList.toggle('mini-on', show); document.body.classList.toggle('at-home', window._curTab === 'home');
+  const title = run ? (_rest ? 'Rest ' + mmss(restLeft()) : 'Workout ' + mmss(elapsedSec())) + ' · Atlas' : DOC_TITLE;
+  if(document.title !== title) document.title = title;
+  return run;
+}
 function paintTick(){
   const el = document.getElementById('sessElapsed'), lc = document.getElementById('liveClock');
+  const running = sessAway();
   // idle masthead: nothing to tick; the gym view re-renders the line itself
-  if(el && !gymDraft && !lc){ clearInterval(_gymTick); _gymTick = null; return; }
-  if(!el && !lc){ clearInterval(_gymTick); _gymTick = null; return; }
+  if((el && !gymDraft && !lc) || (!el && !lc && !running)){ clearInterval(_gymTick); _gymTick = null; return; }
   if(el){
     if(!gymDraft || !gymDraft.started || gymDraft.id) el.textContent = draftPending() ? 'Not started · ' : '';
     else el.textContent = mmss(elapsedSec()) + (el.closest('.sess-live') ? '' : ' · ');
   }
   if(lc){
     const s = elapsedSec(), h = Math.floor(s / 3600);
-    lc.innerHTML = h ? `${h}<small>h</small> ${mmss(s - h * 3600)}` : mmss(s);
+    const t = h ? `${h}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : mmss(s);
+    if(lc.textContent !== t) lc.textContent = t;
   }
 }
 
@@ -2465,10 +2601,12 @@ const Snd = (() => {
   }
   /* a soft chime: the note plus two overtones that die away sooner */
   function chime(t, f, vol, dur){ voice(t, f, dur, vol); voice(t, f * 2, dur * .55, vol * .3); voice(t, f * 3, dur * .3, vol * .1); }
+  /* v85 levels: the tick and the set pair peaked at 7 % and 16 % of full scale and drowned under gym music;
+     measured now, tick ~25 %, set ~40 %, go and done ~70 %, nothing clips */
   const SOUNDS = {
-    set:  t => { voice(t, 659.25, .13, .16); voice(t + .075, 987.77, .22, .14); },                            // set logged: a quick rising pair
-    tick: (t, n) => voice(t, n === 1 ? 1318.51 : 987.77, .09, .17, 'triangle'),                                 // 3 · 2 · 1
-    go:   t => { chime(t, 880, .3, 1.1); chime(t + .15, 1174.66, .28, 1.1); chime(t + .3, 1760, .26, 1.4); },  // rest over
+    set:  t => { voice(t, 659.25, .18, .42); voice(t + .085, 987.77, .32, .4); },                            // set logged: a quick rising pair
+    tick: (t, n) => voice(t, n === 1 ? 1318.51 : 987.77, .2, .5, 'triangle'),                                 // 3 · 2 · 1
+    go:   t => { chime(t, 880, .4, 1.1); chime(t + .15, 1174.66, .38, 1.1); chime(t + .3, 1760, .36, 1.5); },  // rest over
     done: t => [523.25, 659.25, 783.99, 1046.5].forEach((f, k) => chime(t + k * .11, f, .24, 1.3)),           // every set done
   };
   function play(name, arg){
@@ -2519,17 +2657,26 @@ function sndPaint(){
 const restLen = () => (gymDraft && gymDraft.rest) || 90;
 const restLeft = () => _rest ? Math.max(0, Math.ceil((_rest.end - Date.now()) / 1000)) : restLen();
 function restStart(sec){
-  if(_rest) clearInterval(_rest.h);
-  _rest = {end: Date.now() + sec * 1000, total: sec, h: setInterval(restTick, 250)};
+  if(_rest) clearTimeout(_rest.h);
+  _rest = {end: Date.now() + sec * 1000, total: sec, h: 0};
   if(gymDraft){ gymDraft.restEnd = _rest.end; gymDraft.restTotal = sec; draftSave(); }
+  restLoop();
+}
+/* wakes on the second itself, so 3 · 2 · 1 and the chime land evenly and with the number on screen
+   (a plain 250 ms interval drifted up to a quarter second either way); never sleeps longer than 250 ms */
+function restLoop(){
+  if(!_rest) return;
+  clearTimeout(_rest.h);
+  const ms = _rest.end - Date.now();
+  _rest.h = setTimeout(() => { restTick(); restLoop(); }, ms <= 0 ? 0 : Math.min(250, ms % 1000 + 6));
 }
 function restResume(){
   if(_rest || !gymDraft || !gymDraft.restEnd) return;
-  if(gymDraft.restEnd > Date.now()) _rest = {end: gymDraft.restEnd, total: gymDraft.restTotal || restLen(), h: setInterval(restTick, 250)};
+  if(gymDraft.restEnd > Date.now()) _rest = {end: gymDraft.restEnd, total: gymDraft.restTotal || restLen(), h: 0}, restLoop();
   else { delete gymDraft.restEnd; draftSave(); }
 }
 function restStop(){
-  if(_rest){ clearInterval(_rest.h); _rest = null; }
+  if(_rest){ clearTimeout(_rest.h); _rest = null; }
   if(_restView === 'rest') _restView = null;
   if(gymDraft && gymDraft.restEnd){ delete gymDraft.restEnd; draftSave(); }
 }
@@ -2537,7 +2684,7 @@ function restStop(){
    with, which is kept per session and remembered for the next one */
 function restAdjust(d){
   if(_rest){
-    _rest.end = Math.max(Date.now() + 1000, _rest.end + d * 1000); _rest.total = Math.max(5, (_rest.total || restLen()) + d);
+    _rest.end = Math.max(Date.now() + 1000, _rest.end + d * 1000); _rest.total = Math.max(5, (_rest.total || restLen()) + d); _rest.ticked = 0;
     if(gymDraft){ gymDraft.restEnd = _rest.end; gymDraft.restTotal = _rest.total; draftSave(); }
   } else if(gymDraft){
     gymDraft.rest = Math.max(15, Math.min(600, restLen() + d));
@@ -2574,13 +2721,13 @@ function restTick(){
     return;
   }
   // the last three seconds count down out loud, each second once
-  if(left <= 3 && _rest.ticked !== left){ _rest.ticked = left; if(document.visibilityState === 'visible') Snd.play('tick', left); }
+  if(left <= 3 && _rest.ticked !== left){ _rest.ticked = left; Snd.play('tick', left); }
   restPaint();
 }
 /* time's up: a chime and a "Go" screen that clears itself. A rest that ran out while the phone
    was asleep (more than a few seconds ago) closes quietly instead of chiming late. */
 function restOver(late, was){
-  const fresh = late < 5000 && document.visibilityState === 'visible';
+  const fresh = late < 5000;   // v85: also from a background tab — on a computer the music is usually the tab in front
   if(fresh) restDing();
   const nx = liveOpenNow() ? lrvNext() : null;
   if(liveOpenNow() && was === 'rest' && fresh){
@@ -2684,7 +2831,7 @@ function addEx(name){
 async function discardSession(){
   if(gymDraft && gymDraft.items.length && !await ask({title: gymDraft.id ? 'Drop these changes?' : 'Discard this workout?',
     body: gymDraft.id ? 'The workout stays as it was saved.' : 'Nothing from this session will be saved.', ok: gymDraft.id ? 'Drop changes' : 'Discard', danger: true})) return;
-  restStop(); gymDraft = null; draftSave(); liveClose(); renderSession();
+  restStop(); gymDraft = null; draftSave(); liveClose(); renderSession(); sessAway();
 }
 
 /* ---------- the live room (v75) ----------
@@ -2693,7 +2840,7 @@ async function discardSession(){
    in the thumb zone, and the rest between sets as an ink takeover with a big countdown that can be
    swiped down to peek at the exercise. Minimising keeps everything running; the gym page shows a
    Resume banner and a reload walks straight back in, on the same exercise. */
-let _wake = null, _liveMin = false, _liveAt = 0, _restView = null, _lrvRaf = 0, _lrvGo = 0, _lastLog = null;
+let _wake = null, _liveMin = false, _liveAt = 0, _restView = null, _lrvRaf = 0, _lrvGo = 0, _lastLog = null, _restAt = 0;
 const liveOpenNow = () => !!document.getElementById('live');
 const rmotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function liveOpen(){
@@ -2702,14 +2849,14 @@ function liveOpen(){
   if(liveOpenNow()) return liveRender();
   const at = +gymDraft.at;
   _liveAt = Number.isInteger(at) && at >= 0 ? at : Math.max(0, exUpNext());
-  document.body.insertAdjacentHTML('beforeend', `<div class="live" id="live" role="dialog" aria-label="Workout in progress">
+  document.body.insertAdjacentHTML('beforeend', `<div class="live" id="live" role="dialog" aria-modal="true" tabindex="-1" style="outline:none" aria-label="Workout in progress">
     <div class="lv-head">
-      <button class="icon-btn" type="button" title="Minimise — keeps running" aria-label="Minimise" onclick="liveClose(true)">${ICO.chevD}</button>
+      <div class="lv-l"><button class="icon-btn" type="button" title="Minimise — keeps running" aria-label="Minimise" onclick="liveClose(true)">${ICO.chevD}</button>
+        <button class="icon-btn" type="button" id="liveSnd" onclick="sndToggle()"></button></div>
       <div class="lv-ttl"><b id="liveTitle"></b>
         <div class="lv-sub"><span id="liveClock">0:00</span><span id="liveStats"></span>
           <button class="lv-pill" id="livePill" type="button" hidden onclick="restViewOpen('rest')"><i></i>Rest <b></b></button></div></div>
-      <button class="icon-btn" type="button" id="liveSnd" onclick="sndToggle()"></button>
-      <button class="btn-ghost lv-fin" type="button" onclick="finishSheet()">Finish</button>
+      <div class="lv-r"><button class="btn-ghost lv-fin" type="button" onclick="finishSheet()">Finish</button></div>
     </div>
     <div class="lv-prog" id="liveProg"></div>
     <div class="lv-stage">
@@ -2721,6 +2868,7 @@ function liveOpen(){
     <div class="lrv" id="liveRestV" aria-hidden="true" aria-live="polite"></div>
   </div>`);
   document.body.style.overflow = 'hidden'; document.body.classList.add('live-on');
+  document.getElementById('app').inert = true; document.getElementById('live').focus({preventScroll: true});   // Tab stays in the room
   const t = document.getElementById('liveTrack');
   t.addEventListener('scroll', liveScroll, {passive: true});
   if('onscrollend' in window) t.addEventListener('scrollend', liveSettle);
@@ -2756,10 +2904,12 @@ function liveSlide(it, i){
         ? wheel(i, 'reps', 'Minutes') + wheel(i, 'kg', 'Km')
         : wheel(i, 'kg', 'Kg') + wheel(i, 'reps', 'Reps') + wheel(i, 'sets', 'Sets')}</div>
       <div class="ls-sets" id="lsSets${i}">${liveDots(it, i)}</div>
+      <div class="lv-keys">Space logs the set · ← → change exercise</div>
     </div></section>`;
 }
 /* one big dot per planned set: done ones fill, the next one is dashed, extra sets grow the row.
-   Tap an empty dot to jump ahead to it, the last filled one to untick it, an earlier one to roll back. */
+   The dashed dot logs that set exactly like the big button (v85: it used to skip the sound and the rest), a later one
+   jumps ahead to it, the last filled one unticks it, an earlier one rolls back. */
 function liveDots(it, i){
   const d = exDone(it);
   if(isCardio(it.ex)) return `<div class="ls-sets-n">${d ? '<b>Logged</b>' : 'One entry · minutes and km'}</div>`;
@@ -2767,7 +2917,7 @@ function liveDots(it, i){
   let dots = '';
   for(let k = 0; k < total; k++)
     dots += `<button type="button" class="${k < d ? 'on' : k === d ? 'next' : ''}${k >= n ? ' extra' : ''}" aria-label="Set ${k + 1}${k < d ? ', done' : ''}"
-      onclick="setDots(${i},${k < d ? (k === d - 1 ? k : k + 1) : k + 1})">${k < d ? ICO.tickSm : k + 1}</button>`;
+      onclick="${k === d ? `liveLog(${i})` : k === d - 1 ? `unlogSet(${i})` : `setDots(${i},${k + 1})`}">${k < d ? ICO.tickSm : k + 1}</button>`;
   return `<div class="set-dots lg">${dots}</div>
     <div class="ls-sets-n">${d >= n ? `<b>All ${n} sets done</b>` : `Set <b>${d + 1}</b> of ${n}`}</div>`;
 }
@@ -2826,7 +2976,7 @@ function liveChrome(){
 }
 function liveStats(){
   const el = document.getElementById('liveStats'); if(!el || !gymDraft) return;
-  el.textContent = '· ' + draftDone() + ' of ' + draftSets() + ' sets';
+  el.innerHTML = `· ${draftDone()} of ${draftSets()}<span class="lv-w"> sets</span>`;
 }
 /* the pager reports where it settled; the index lives in the draft so a reload lands on the same page */
 function liveScroll(){ clearTimeout(liveScroll._h); liveScroll._h = setTimeout(liveSettle, 110); }
@@ -2846,6 +2996,14 @@ window.addEventListener('resize', () => { const t = document.getElementById('liv
 document.addEventListener('keydown', e => {
   if(!liveOpenNow() || document.querySelector('.sheet-bg:not(.closing)')) return;
   if(e.target.closest && e.target.closest('input,textarea,select,.wheel-col')) return;
+  // Space is the big button: log the set, then skip the rest. A focused button keeps its own Space.
+  if(e.key === ' ' && !e.repeat && !(e.target.closest && e.target.closest('button,a'))){
+    e.preventDefault();
+    if(_restView === 'rest'){ if(Date.now() - _restAt > 600) restSkip(); }
+    else if(_restView === 'go') restViewHide();
+    else if(!_restView){ const c = document.getElementById('liveCta'); if(c) c.click(); }
+    return;
+  }
   if(e.key === 'Escape' && _restView){ e.preventDefault(); restViewHide(); }
   else if(_restView) return;
   else if(e.key === 'ArrowRight'){ e.preventDefault(); liveGo(_liveAt + 1, true); }
@@ -2910,7 +3068,10 @@ function liveRestPaint(){
   }
   const v = document.getElementById('liveRestV'); if(!v) return;
   const on = !!_restView;
-  if(v.classList.contains('on') !== on){ v.classList.toggle('on', on); v.setAttribute('aria-hidden', String(!on)); }
+  if(v.classList.contains('on') !== on){
+    v.classList.toggle('on', on); v.setAttribute('aria-hidden', String(!on)); inkPage(on);
+    if(on) _restAt = Date.now();
+  }
   if(!on){ v._html = ''; return; }
   const html = lrvHTML(_restView);
   if(v._html !== html){ v._html = html; v.innerHTML = html; }
@@ -2921,6 +3082,10 @@ function liveRestPaint(){
   } else v.classList.remove('last');
 }
 /* the ring and the seconds run on animation frames while they are on screen */
+function inkPage(on){
+  document.documentElement.classList.toggle('ink', on);
+  const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = on ? '#1c1b19' : '#f3f2ef';
+}
 function lrvFrame(){
   cancelAnimationFrame(_lrvRaf); _lrvRaf = 0;
   const v = document.getElementById('liveRestV'), arc = document.getElementById('lrvArc');
@@ -2938,6 +3103,8 @@ function restSkip(){ restStop(); _restView = null; liveRestPaint(); liveChrome()
    upward it only gives a little (rubber band) */
 function lrvDrag(v){
   let on = false, id = null, y0 = 0, dy = 0, hist = [];
+  // the Up next card rises exactly where the set button was: the second half of a double tap must not land on it
+  v.addEventListener('click', e => { if(e.isTrusted && Date.now() - _restAt < 350){ e.stopPropagation(); e.preventDefault(); } }, true);
   const band = (x, dim) => (x * dim * .55) / (dim + .55 * x);
   v.addEventListener('pointerdown', e => {
     if(_restView !== 'rest' || e.target.closest('button')) return;
@@ -2963,7 +3130,7 @@ function lrvDrag(v){
       v.style.transform = `translateY(${v.clientHeight}px)`;
       const done = () => { v.style.transition = 'none'; restViewHide(); requestAnimationFrame(() => { v.style.transform = ''; v.style.transition = ''; }); };
       let fired = false; const once = () => { if(!fired){ fired = true; done(); } };
-      v.addEventListener('transitionend', once, {once: true}); setTimeout(once, 360);
+      v.addEventListener('transitionend', ev => { if(ev.target === v) once(); }); setTimeout(once, 360);
     } else { v.style.transition = ''; v.style.transform = ''; }
   };
   v.addEventListener('pointerup', end); v.addEventListener('pointercancel', end);
@@ -3021,14 +3188,14 @@ function lpRest(d){
 
 function liveClose(minimise){
   const el = document.getElementById('live');
-  document.body.style.overflow = ''; document.body.classList.remove('live-on');
+  document.body.style.overflow = ''; document.body.classList.remove('live-on'); document.getElementById('app').inert = false; inkPage(false);
   wakeOff(); cancelAnimationFrame(_lrvRaf); _lrvRaf = 0; clearTimeout(_lrvGo);
   if(_restView !== 'rest') _restView = null;
   if(!el) return;
   _liveMin = !!minimise;
   el.removeAttribute('id'); el.classList.add('closing');
   const gone = () => el.remove();
-  el.addEventListener('transitionend', gone, {once: true}); setTimeout(gone, 500);
+  el.addEventListener('transitionend', ev => { if(ev.target === el) gone(); }); setTimeout(gone, 500);
   renderSession();
 }
 /* keep the screen on between sets — the phone sits on the bench with the room open */
@@ -3211,7 +3378,7 @@ function calSwipe(el){
   el.addEventListener('pointerdown', e => { if(e.pointerType !== 'mouse') s = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId }; });
   el.addEventListener('pointerup', e => {
     if(!s || e.pointerId !== s.id) return;
-    const dx = e.clientX - s.x, dy = e.clientY - s.y, fast = e.timeStamp - s.t < 600; s = null;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y, fast = e.timeStamp - s.t < 1200; s = null;
     if(fast && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.6){ el._swiped = Date.now(); calShift(dx < 0 ? 1 : -1); }
   });
   el.addEventListener('pointercancel', () => { s = null; });
@@ -3256,8 +3423,7 @@ function calSwipe(el){
 function finishSheet(){
   const d = gymDraft; if(!d || !d.items.length) return toast('Add at least one exercise');
   if(document.getElementById('finBg')) return;
-  if(_restView === 'done') _restView = null;
-  restStop(); restPaint();
+  _restView = null; restPaint();   // a running rest keeps going behind the review; saving stops it
   document.body.insertAdjacentHTML('beforeend', `<div class="sheet-bg" id="finBg" style="z-index:70" onclick="if(event.target===this)finClose()">
     <div class="sheet" role="dialog" aria-label="Finish workout" style="max-width:480px">
       <div class="sheet-head"><div class="top"><h3>Finish workout</h3>
@@ -3275,9 +3441,11 @@ function finishSheet(){
         <button class="btn-ghost" type="button" onclick="finClose()">Keep going</button>
         <button class="btn" type="button" id="finishBtn" onclick="finishSession()">Save workout</button></div>
     </div></div>`);
+  document.addEventListener('keydown', finEsc);
   finPaint();
 }
-function finClose(){ sheetClose(document.getElementById('finBg')); }
+function finEsc(e){ if(e.key === 'Escape') finClose(); }
+function finClose(){ document.removeEventListener('keydown', finEsc); sheetClose(document.getElementById('finBg')); }
 /* what each exercise will be saved as */
 function finRows(){
   const d = gymDraft, tracked = d.items.some(it => exDone(it) > 0);
@@ -3288,19 +3456,25 @@ function finRows(){
     return {it, skip, tracked, row: {exercise: it.ex, sets, reps: +it.reps || 0, weight_kg: +it.kg || 0}};
   });
 }
+/* minutes trained. A session left open for over 45 min after its last set (Finish forgotten) ends at that set */
+const sessForgot = () => !!(gymDraft && gymDraft.lastAt && Date.now() - gymDraft.lastAt > 45 * 60000);
+function sessMinutes(){
+  if(!gymDraft || !gymDraft.started) return null;
+  return Math.max(1, Math.round(((sessForgot() ? gymDraft.lastAt : Date.now()) - gymDraft.started) / 60000));
+}
 function finPaint(){
   const list = document.getElementById('finList'); if(!list || !gymDraft) return;
   const rows = finRows(), kept = rows.filter(r => !r.skip);
   const vol = kept.reduce((a, r) => a + (isCardio(r.row.exercise) ? 0 : r.row.sets * r.row.reps * r.row.weight_kg), 0);
   const sets = kept.reduce((a, r) => a + (isCardio(r.row.exercise) ? 0 : r.row.sets), 0);
-  const min = Math.max(1, Math.round(elapsedSec() / 60));
+  const min = sessMinutes() || 1;
   document.getElementById('finStats').innerHTML = `<div><b>${min}</b><span>min</span></div><div><b>${sets}</b><span>sets</span></div><div><b>${vol ? gnum(vol) : '—'}</b><span>kg volume</span></div>`;
   list.innerHTML = rows.map((r, i) => `<div class="fin-row${r.skip ? ' skip' : ''}">${exIcon(r.row.exercise)}
     <span class="grow">${esc(r.row.exercise)}</span>
     ${r.skip ? `<span class="fin-m">Not logged</span><button class="btn-ghost fin-keep" type="button" onclick="gymDraft.items[${i}].keep=true;draftSave();finPaint()">Keep</button>`
       : `<b>${setLabel({ex: r.row.exercise, sets: r.row.sets, reps: r.row.reps, kg: r.row.weight_kg})}</b>`}</div>`).join('');
   const hint = document.getElementById('finHint'), nSkip = rows.length - kept.length;
-  if(hint) hint.textContent = nSkip ? nSkip + ' skipped' : rows.some(r => r.tracked) ? 'Logged sets are what gets saved' : 'Saved as planned';
+  if(hint) hint.textContent = sessForgot() ? 'Time counted up to your last set' : nSkip ? nSkip + ' skipped' : rows.some(r => r.tracked) ? 'Logged sets are what gets saved' : 'Saved as planned';
   const btn = document.getElementById('finishBtn'); if(btn) btn.disabled = !kept.length;
 }
 async function finishSession(){
@@ -3310,7 +3484,7 @@ async function finishSession(){
   if(!d.date) return toast('Pick a date');
   const btn = document.getElementById('finishBtn');
   if(btn){ if(btn.disabled) return; btn.disabled = true; }
-  const duration = d.started ? Math.max(1, Math.round((Date.now() - d.started) / 60000)) : null;
+  const duration = sessMinutes();
   try{
     const notes = (d.notes || '').trim() || null;
     if(d.id){
@@ -3338,7 +3512,15 @@ async function finishSession(){
     if(e0) return err(e0);
     const existing = existingRows && existingRows[0];
     let woId, offset = 0;
-    if(existing){
+    // a retry after the connection dropped mid-save: the workout row is already there, so don't add the minutes twice
+    const again = existing && d.savedTo && d.savedTo.id === existing.id ? d.savedTo : null;
+    let setsIn = false;
+    if(again){
+      woId = again.id; offset = again.offset;
+      const {data: have, error: eH} = await sb.from('workout_sets').select('id,set_number').eq('workout_id', woId);
+      if(eH) return err(eH);
+      setsIn = (have || []).filter(x => x.set_number > offset).length >= rows.length;
+    } else if(existing){
       woId = existing.id;
       offset = (window._allSets || []).filter(s => s.workout_id === woId).length;
       const patch = {};
@@ -3358,10 +3540,13 @@ async function finishSession(){
       if(ins.error) return err(ins.error);
       woId = ins.data.id;
     }
-    const {error: e2} = await sb.from('workout_sets').insert(rows.map((r, i) => ({...r, workout_id: woId, set_number: offset + i + 1})));
-    if(e2) return err(e2);
+    d.savedTo = {id: woId, offset}; draftSave();
+    if(!setsIn){
+      const {error: e2} = await sb.from('workout_sets').insert(rows.map((r, i) => ({...r, workout_id: woId, set_number: offset + i + 1})));
+      if(e2) return err(e2);
+    }
     restStop(); gymDraft = null; draftSave();
-    finClose(); liveClose();
+    finClose(); liveClose(); sessAway();
     toast(existing ? 'Added to ' + fmtDate(d.date) + ' session' : 'Workout saved' + (duration ? ' · ' + duration + ' min' : ''));
     return views.gym();
   } finally { if(btn) btn.disabled = false; }
@@ -3410,7 +3595,7 @@ async function delWorkout(id){
 /* ---------- exercise picker ---------- */
 function openPicker(){
   if(document.getElementById('pickBg')) return;
-  _pickQ = ''; _pickN = gymDraft ? gymDraft.items.length : 0;
+  _pickQ = ''; _pickWas = gymDraft ? gymDraft.items.slice() : []; _pickCur = _pickWas[_liveAt] || null;
   const wait = draftPending();
   document.body.insertAdjacentHTML('beforeend', `
     <div class="sheet-bg" id="pickBg" onclick="if(event.target===this)closePicker()">
@@ -3439,7 +3624,12 @@ function closePicker(){
   // backing out of a brand-new workout with nothing picked leaves no empty session behind
   if(draftPending() && !gymDraft.items.length){ gymDraft = null; draftSave(); return renderSession(); }
   // mid-session, open the card of the exercise that was just added
-  if(gymDraft && !draftPending() && gymDraft.items.length > _pickN){ _exOpen = _pickN; _liveAt = _pickN; if(gymDraft) gymDraft.at = _pickN; }
+  if(gymDraft && !draftPending()){
+    // by identity, not by count: a removal before the current exercise shifts every index after it
+    const a = gymDraft.items, add = a.findIndex(x => !_pickWas.includes(x)), cur = a.indexOf(_pickCur);
+    if(add >= 0) _exOpen = add;
+    _liveAt = add >= 0 ? add : cur >= 0 ? cur : Math.max(0, Math.min(a.length - 1, _liveAt)); gymDraft.at = _liveAt; draftSave();
+  }
   gymRepaint();
 }
 function pickGroup(g){
@@ -3472,10 +3662,14 @@ function paintPicker(){
   if(cnt) cnt.textContent = n ? n + ' exercise' + (n === 1 ? '' : 's') + ' selected' : 'Tap the exercises you plan to do';
   if(go && draftPending()) go.disabled = !n;
 }
-function pickTap(i){
+async function pickTap(i){
   const name = EX_CAT[i][0];
   const at = (gymDraft ? gymDraft.items : []).findIndex(x => x.ex === name);
-  if(at >= 0){ gymDraft.items.splice(at, 1); draftSave(); toast(name + ' removed'); }
+  if(at >= 0){
+    const it = gymDraft.items[at], d = draftPending() ? 0 : exDone(it);
+    if(d && !await ask({title: 'Remove ' + name + '?', body: plural(d, 'set has', 'sets have') + ' been logged for it this session.', ok: 'Remove', danger: true})) return;
+    if(gymDraft.items[at] !== it) return;
+    gymDraft.items.splice(at, 1); draftSave(); toast(name + ' removed'); }
   else { addEx(name); toast(name + ' added'); }
   paintPicker();
 }
