@@ -1084,7 +1084,7 @@ main{padding-left:max(36px,env(safe-area-inset-left));padding-right:max(36px,env
 .sess-live .rest-of{min-width:0}
 /* the countdown is sized by its ring, so it can't outgrow it on any screen */
 .lrv-ring{container-type:inline-size}
-.lrv-t b{font-size:29cqw}
+.lrv-t b{font-size:29cqw}.lrv-t #lrvOver{font-size:22cqw}   /* "+12:05" */
 .lrv-t span{font-size:clamp(11px,4.2cqw,14px);margin-top:3cqw;max-width:74%}
 .lv-keys{display:none}
 @media(max-width:380px){ .lv-w{display:none} .lrv-next .adj{font-size:0} }
@@ -1254,7 +1254,7 @@ main{padding-left:max(36px,env(safe-area-inset-left));padding-right:max(36px,env
       </div>
      </div>
     </div>
-    <div class="hub-foot"><span id="ver">v85</span><button class="linkish" type="button" onclick="atlasIntro()">Play intro</button></div>
+    <div class="hub-foot"><span id="ver">v86</span><button class="linkish" type="button" onclick="atlasIntro()">Play intro</button></div>
   </section>
 
   <!-- ---------- SECTION SHELL ---------- -->
@@ -1352,7 +1352,7 @@ async function submitGuard(e, fn){
 }
 
 if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-console.log('Atlas v85');
+console.log('Atlas v86');
 
 // if a file is dropped outside the import box, don't let the browser navigate away to the PDF
 window.addEventListener('dragover', e => e.preventDefault());
@@ -1428,11 +1428,13 @@ sb.auth.onAuthStateChange((ev, session) => {
   }
   if(window._recovering) return;
   // the intro opens the app on every cold load, over the login page or the hub; a tap or any key skips it
-  if(ev === 'INITIAL_SESSION') atlasIntro();
+  // — except over a workout: sessBoot() has already put its room back on screen
+  if(ev === 'INITIAL_SESSION' && !sessRunning()) atlasIntro();
+  if(!session && liveOpenNow() && !signedInBefore()) liveClose(true);
   document.getElementById('authScreen').classList.toggle('hidden', !!session);
   document.getElementById('app').classList.toggle('hidden', !session);
   // only route on real sign-in — TOKEN_REFRESHED fires hourly and must not wipe forms mid-typing
-  if(session && !window._booted){ window._booted = true; go(location.hash.slice(1) || 'home'); }
+  if(session && !window._booted){ window._booted = true; go(liveOpenNow() ? 'gym' : location.hash.slice(1) || 'home'); }
   if(!session) window._booted = false;
 });
 
@@ -1458,7 +1460,7 @@ function go(tab){
   let pane = null; [tab, pane] = (tab || 'home').split('/');
   if(tab !== 'home' && !views[tab]) tab = 'home';
   if(pane) paneWant(tab, pane);
-  if(typeof liveOpenNow === 'function' && liveOpenNow()) liveClose(true);   // the back button minimises the workout room
+  if(liveOpenNow() && tab !== 'gym') liveClose(true);   // the back button minimises the workout room
   window._curTab = tab;
   location.hash = tab + (pane ? '/' + pane : '');
   const home = tab === 'home', wasOpen = !document.getElementById('shell').classList.contains('hidden');
@@ -2418,7 +2420,7 @@ function logSet(i){
   draftSave();
   if(_exOpen === i) _exOpen = -1;
   const all = gymDraft.items.every(exFinished), live = liveOpenNow(), justAll = all && !allWas;
-  _lastLog = {ex: it.ex, d: exDone(it), n: exPlanned(it), fin: exFinished(it)};
+  _lastLog = gymDraft.last = {ex: it.ex, d: exDone(it), n: exPlanned(it), fin: exFinished(it)}; delete gymDraft.overAt; draftSave();
   if(live){
     // sound, haptic and the picture change in the same frame
     Snd.play(justAll ? 'done' : 'set'); buzz(justAll ? [40, 60, 40] : 18);
@@ -2562,6 +2564,7 @@ function paintTick(){
     const s = elapsedSec(), h = Math.floor(s / 3600);
     const t = h ? `${h}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : mmss(s);
     if(lc.textContent !== t) lc.textContent = t;
+    if(_restView === 'over') overPaint();
   }
 }
 
@@ -2605,6 +2608,7 @@ const Snd = (() => {
      measured now, tick ~25 %, set ~40 %, go and done ~70 %, nothing clips */
   const SOUNDS = {
     set:  t => { voice(t, 659.25, .18, .42); voice(t + .085, 987.77, .32, .4); },                            // set logged: a quick rising pair
+    warn: (t, n) => { for(let k = 0; k < (n === 15 ? 1 : 2); k++) chime(t + k * .2, n === 15 ? 740 : 880, .42, .5); },   // 15 s to go: one bell; 10 s: two, higher
     tick: (t, n) => voice(t, n === 1 ? 1318.51 : 987.77, .2, .5, 'triangle'),                                 // 3 · 2 · 1
     go:   t => { chime(t, 880, .4, 1.1); chime(t + .15, 1174.66, .38, 1.1); chime(t + .3, 1760, .36, 1.5); },  // rest over
     done: t => [523.25, 659.25, 783.99, 1046.5].forEach((f, k) => chime(t + k * .11, f, .24, 1.3)),           // every set done
@@ -2617,7 +2621,17 @@ const Snd = (() => {
     const at = Date.now();
     c.resume().then(() => { if(Date.now() - at < 400) fire(); }).catch(() => {});
   }
-  function wake(){ if(ac && ac.state !== 'running') ac.resume().catch(() => {}); }
+  /* back from another app. iOS can hand back a context that says 'running' with its clock stopped, silent for good:
+     if the clock doesn't move, drop it, and the next tap opens a new one */
+  function wake(){
+    if(!ac) return;
+    if(ac.state !== 'running') ac.resume().catch(() => {});
+    const c = ac, t = c.currentTime;
+    setTimeout(() => {
+      if(c !== ac || c.currentTime > t || document.visibilityState !== 'visible') return;
+      ac = null; bus = null; primed = false; try{ c.close().catch(() => {}); }catch(e){}
+    }, 700);
+  }
   return {unlock, play, wake, state: () => ac ? ac.state : 'none'};
 })();
 /* any touch while a session runs keeps the context awake (iOS suspends it after calls, Siri, the lock screen) */
@@ -2659,7 +2673,7 @@ const restLeft = () => _rest ? Math.max(0, Math.ceil((_rest.end - Date.now()) / 
 function restStart(sec){
   if(_rest) clearTimeout(_rest.h);
   _rest = {end: Date.now() + sec * 1000, total: sec, h: 0};
-  if(gymDraft){ gymDraft.restEnd = _rest.end; gymDraft.restTotal = sec; draftSave(); }
+  if(gymDraft){ gymDraft.restEnd = _rest.end; gymDraft.restTotal = sec; delete gymDraft.overAt; draftSave(); }
   restLoop();
 }
 /* wakes on the second itself, so 3 · 2 · 1 and the chime land evenly and with the number on screen
@@ -2673,7 +2687,7 @@ function restLoop(){
 function restResume(){
   if(_rest || !gymDraft || !gymDraft.restEnd) return;
   if(gymDraft.restEnd > Date.now()) _rest = {end: gymDraft.restEnd, total: gymDraft.restTotal || restLen(), h: 0}, restLoop();
-  else { delete gymDraft.restEnd; draftSave(); }
+  else { gymDraft.overAt = gymDraft.restEnd; delete gymDraft.restEnd; draftSave(); }
 }
 function restStop(){
   if(_rest){ clearTimeout(_rest.h); _rest = null; }
@@ -2684,7 +2698,7 @@ function restStop(){
    with, which is kept per session and remembered for the next one */
 function restAdjust(d){
   if(_rest){
-    _rest.end = Math.max(Date.now() + 1000, _rest.end + d * 1000); _rest.total = Math.max(5, (_rest.total || restLen()) + d); _rest.ticked = 0;
+    _rest.end = Math.max(Date.now() + 1000, _rest.end + d * 1000); _rest.total = Math.max(5, (_rest.total || restLen()) + d); _rest.ticked = 0; _rest.seen = 0;
     if(gymDraft){ gymDraft.restEnd = _rest.end; gymDraft.restTotal = _rest.total; draftSave(); }
   } else if(gymDraft){
     gymDraft.rest = Math.max(15, Math.min(600, restLen() + d));
@@ -2720,19 +2734,31 @@ function restTick(){
     restStop(); restOver(late, was);
     return;
   }
+  // 15 and 10 seconds to go: a cue as the countdown passes them. Only when it really passes: not for a rest that
+  // starts there, one shortened past it, or one found further along after the phone slept
+  const seen = _rest.seen; _rest.seen = left;
+  if(seen) for(const c of [15, 10]) if(seen > c && left <= c && left > c - 2){ Snd.play('warn', c); buzz(c === 15 ? 40 : [40, 80, 40]); }
   // the last three seconds count down out loud, each second once
   if(left <= 3 && _rest.ticked !== left){ _rest.ticked = left; Snd.play('tick', left); }
   restPaint();
 }
 /* time's up: a chime and a "Go" screen that clears itself. A rest that ran out while the phone
-   was asleep (more than a few seconds ago) closes quietly instead of chiming late. */
+   was asleep or Atlas was behind another app doesn't chime late: the screen says how long ago it ended,
+   and keeps counting, until you go on (v86; before, it just closed and the timer was gone). */
+const OVER_MS = 30 * 60000;
+function overPaint(){
+  const b = document.getElementById('lrvOver'); if(!b || !gymDraft || !gymDraft.overAt) return;
+  const t = '+' + mmss(Math.max(0, Math.floor((Date.now() - gymDraft.overAt) / 1000))); if(b.textContent !== t) b.textContent = t;
+}
 function restOver(late, was){
   const fresh = late < 5000;   // v85: also from a background tab — on a computer the music is usually the tab in front
-  if(fresh) restDing();
+  if(fresh || (document.visibilityState === 'hidden' && late < 90000)) restDing();   // a throttled background tab wakes late but should still call
   const nx = liveOpenNow() ? lrvNext() : null;
   if(liveOpenNow() && was === 'rest' && fresh){
     _restView = 'go'; clearTimeout(_lrvGo);
     _lrvGo = setTimeout(() => { if(_restView === 'go') restViewHide(); }, 1700);
+  } else if(liveOpenNow() && !fresh && late < OVER_MS && gymDraft){
+    gymDraft.overAt = Date.now() - late; draftSave(); clearTimeout(_lrvGo); _restView = 'over';
   } else toast(nx ? 'Rest over — ' + nx.x.ex : 'Rest over — next set');
   restPaint();
 }
@@ -2845,7 +2871,7 @@ const liveOpenNow = () => !!document.getElementById('live');
 const rmotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function liveOpen(){
   if(!gymDraft || !gymDraft.started || gymDraft.id) return;
-  _liveMin = false;
+  _liveMin = false; delete gymDraft.min; draftSave();
   if(liveOpenNow()) return liveRender();
   const at = +gymDraft.at;
   _liveAt = Number.isInteger(at) && at >= 0 ? at : Math.max(0, exUpNext());
@@ -2874,7 +2900,9 @@ function liveOpen(){
   if('onscrollend' in window) t.addEventListener('scrollend', liveSettle);
   lrvDrag(document.getElementById('liveRestV'));
   restResume();
+  if(gymDraft.last) _lastLog = gymDraft.last;
   if(_rest) _restView = 'rest';   // reopened mid-rest: the countdown is the screen again
+  else if(gymDraft.overAt && Date.now() - gymDraft.overAt < OVER_MS) _restView = 'over';   // it ran out meanwhile: say how long ago
   sndPaint(); liveRender(); startTick(); wakeOn();
 }
 /* full rebuild — on open and whenever the list itself changes (added, removed, reordered) */
@@ -3000,7 +3028,7 @@ document.addEventListener('keydown', e => {
   if(e.key === ' ' && !e.repeat && !(e.target.closest && e.target.closest('button,a'))){
     e.preventDefault();
     if(_restView === 'rest'){ if(Date.now() - _restAt > 600) restSkip(); }
-    else if(_restView === 'go') restViewHide();
+    else if(_restView === 'go' || _restView === 'over') restViewHide();
     else if(!_restView){ const c = document.getElementById('liveCta'); if(c) c.click(); }
     return;
   }
@@ -3044,6 +3072,13 @@ function lrvHTML(mode){
         <span class="tx"><small>Up next</small><b>${esc(nx.x.ex)}</b><span>${nx.line}</span></span><span class="adj">Adjust${ICO.chevR}</span></button>` : '<div></div>'}
     </div>`;
   }
+  if(mode === 'over') return `<div class="lrv-in">
+      <div class="lrv-top"><span class="lrv-k"></span><span class="lrv-what">Rest over</span><span class="lrv-k"></span></div>
+      <div class="lrv-ring">${lrvRing(true)}<div class="lrv-t"><b id="lrvOver">+0:00</b><span>since your rest ended</span></div></div>
+      <div class="lrv-ctl"><button class="lrv-skip" type="button" onclick="restViewHide()">${nx && !isCardio(nx.x.ex) ? 'Start set ' + (exDone(nx.x) + 1) : 'Continue'}</button></div>
+      ${nx ? `<button class="lrv-next" type="button" onclick="restViewHide()"><span class="fig">${exIcon(nx.x.ex)}</span>
+        <span class="tx"><small>Up next</small><b>${esc(nx.x.ex)}</b><span>${nx.line}</span></span><span class="adj">Adjust${ICO.chevR}</span></button>` : '<div></div>'}
+    </div>`;
   if(mode === 'go') return `<div class="lrv-in" onclick="restViewHide()">
       <div class="lrv-top"><span class="lrv-k"></span><span class="lrv-what">Rest over</span><span class="lrv-k"></span></div>
       <div class="lrv-ring">${lrvRing(true)}<div class="lrv-t"><b>Go</b><span>${nx ? nx.line : ''}</span></div></div>
@@ -3076,6 +3111,7 @@ function liveRestPaint(){
   const html = lrvHTML(_restView);
   if(v._html !== html){ v._html = html; v.innerHTML = html; }
   v.classList.toggle('go', _restView === 'go');
+  if(_restView === 'over') overPaint();
   if(_restView === 'rest'){
     const O = document.getElementById('lrvOf'); if(O) O.textContent = 'of ' + mmss((_rest && _rest.total) || restLen());
     lrvFrame();
@@ -3097,7 +3133,7 @@ function lrvFrame(){
   _lrvRaf = requestAnimationFrame(lrvFrame);
 }
 function restViewOpen(mode){ _restView = mode; liveRestPaint(); }
-function restViewHide(){ clearTimeout(_lrvGo); _restView = null; liveRestPaint(); }
+function restViewHide(){ clearTimeout(_lrvGo); if(gymDraft && gymDraft.overAt){ delete gymDraft.overAt; draftSave(); } _restView = null; liveRestPaint(); }
 function restSkip(){ restStop(); _restView = null; liveRestPaint(); liveChrome(); }
 /* the rest screen follows a downward swipe 1:1 and goes if it was pulled far or flicked;
    upward it only gives a little (rubber band) */
@@ -3193,6 +3229,7 @@ function liveClose(minimise){
   if(_restView !== 'rest') _restView = null;
   if(!el) return;
   _liveMin = !!minimise;
+  if(minimise && gymDraft){ gymDraft.min = true; draftSave(); }   // left on purpose: a reload shows the pill, not the room
   el.removeAttribute('id'); el.classList.add('closing');
   const gone = () => el.remove();
   el.addEventListener('transitionend', ev => { if(ev.target === el) gone(); }); setTimeout(gone, 500);
@@ -3203,13 +3240,14 @@ async function wakeOn(){
   try{ if('wakeLock' in navigator && !_wake){ _wake = await navigator.wakeLock.request('screen'); _wake.addEventListener('release', () => { _wake = null; }); } }catch(e){}
 }
 function wakeOff(){ try{ _wake && _wake.release(); }catch(e){} _wake = null; }
-document.addEventListener('visibilitychange', () => {
-  if(document.visibilityState !== 'visible') return;
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') sessWake(); });
+/* back in front: every clock is computed from timestamps, so repainting is all it takes to be right again */
+function sessWake(){
   Snd.wake();
   if(liveOpenNow()) wakeOn();
-  if(_rest) restTick();
-  restPaint(); paintTick();
-});
+  if(_rest){ restTick(); restLoop(); }
+  restPaint(); if(sessRunning()) startTick(); else paintTick();
+}
 
 /* in-app confirm — a small sheet with a question and two buttons, never the browser's confirm() */
 function ask(o){
@@ -3378,7 +3416,7 @@ function calSwipe(el){
   el.addEventListener('pointerdown', e => { if(e.pointerType !== 'mouse') s = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId }; });
   el.addEventListener('pointerup', e => {
     if(!s || e.pointerId !== s.id) return;
-    const dx = e.clientX - s.x, dy = e.clientY - s.y, fast = e.timeStamp - s.t < 1200; s = null;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y, fast = e.timeStamp - s.t < 2500; s = null;
     if(fast && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.6){ el._swiped = Date.now(); calShift(dx < 0 ? 1 : -1); }
   });
   el.addEventListener('pointercancel', () => { s = null; });
@@ -5552,11 +5590,25 @@ let _hiddenAt = 0;
 function introOnReturn(){
   if(!_hiddenAt || Date.now() - _hiddenAt < INTRO_AWAY_MS) return false;
   _hiddenAt = 0;
-  if(AI || liveOpenNow() || document.querySelector('.sheet-bg')) return false;
+  if(AI || sessRunning() || document.querySelector('.sheet-bg')) return false;
   atlasIntro(); return true;
 }
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') _hiddenAt = Date.now(); else introOnReturn(); });
-window.addEventListener('pageshow', e => { if(e.persisted){ _hiddenAt = Date.now() - INTRO_AWAY_MS; introOnReturn(); } });
+window.addEventListener('pageshow', e => { if(e.persisted){ sessWake(); _hiddenAt = Date.now() - INTRO_AWAY_MS; introOnReturn(); } });
+/* ---------- coming back to a workout (v86) ----------
+   Open Music for a minute and iOS often throws the page away; the home-screen app then starts from scratch on the
+   hub, which is how the timer "disappeared". So a cold start with a workout running goes straight back into its
+   room, from the draft on the phone, before the sign-in check and the data (both need signal) have answered. */
+const signedInBefore = () => { try{ return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); }catch(e){ return false; } };
+function sessBoot(){
+  if(gymDraft === undefined) gymDraft = draftLoad();
+  if(!sessRunning() || gymDraft.min || !signedInBefore()) return;
+  if(Date.now() - (gymDraft.lastAt || gymDraft.started) > 4 * 36e5) return;   // forgotten since this morning: the hub and its pill are enough
+  liveOpen();
+}
+sessBoot();
+if('serviceWorker' in navigator && window.isSecureContext && !/[?&]fixture=/.test(location.search))
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 /* test hook: render a single moment of the intro without the clock */
 window.atlasIntroFrame = t => { if(AI){ AI.test = true; aiFrame(t); } };
 </script>

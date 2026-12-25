@@ -99,11 +99,12 @@ let PORT;
     await page.screenshot({ path: `${OUT}/phone-go.png` });
     await sleep(1900);
     s = await st(page); check('phone: Go clears itself', !s.lrvOn && s.view === null && !s.rest);
-    // a rest that ran out while the phone slept closes quietly
+    // a rest that ran out while the phone slept doesn't chime late
     await tap(page, '#liveCta', touch); await sleep(400);
     await page.evaluate(() => { window.__snd = []; _rest.end = Date.now() - 60000; restTick(); });
     await sleep(300); s = await st(page);
-    check('phone: stale rest ends without a late chime', !s.snd.includes('go') && !s.lrvOn, JSON.stringify(s.snd));
+    check('phone: stale rest ends without a late chime', !s.snd.includes('go') && s.view === 'over', JSON.stringify(s.snd));   // v86: it says how long ago
+    await page.evaluate(() => restViewHide()); await sleep(400);
     // swipe down dismisses (synthetic pointer drag)
     await tap(page, '#liveCta', touch); await sleep(500);
     await page.evaluate(async () => {

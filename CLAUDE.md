@@ -53,6 +53,13 @@ Atlas is Benji's personal life dashboard: one file, `index.html` (vanilla JS + C
   - **Logging**: the dashed dot = the big button (`liveLog`). Undo cancels the rest that set started and takes a "+1" set away again (`it.extra`). Space = log set, then skip rest. Clicks within 350 ms of the rest screen opening are swallowed (double tap).
   - **Saving**: `gymDraft.savedTo` marks a half-finished save, so a retry never doubles the minutes or the sets. `sessMinutes()` ends at the last set when Finish was forgotten for 45+ min. The finish review no longer kills a running rest.
   - **Checks**: `tests/live85.js` (nine window sizes, timers, saving).
+- **Leaving and coming back (v86)**: Benji switches to Music between sets; iOS then often evicts the page and the home-screen app cold-starts at `#home`.
+  - `sessBoot()` (end of the script) reopens the room from the draft on a cold start, before auth and data, when a Supabase token is stored, the session is under 4 h old and it wasn't minimised (`gymDraft.min`). No intro while a session runs. `go('gym')` keeps an open room.
+  - A rest that ended meanwhile shows `_restView = 'over'`: "+1:05 since your rest ended", counting up from `gymDraft.overAt`, until Start set. `sessWake()` repaints on return; `Snd.wake()` drops an AudioContext whose clock is stuck, and the next tap opens a new one.
+  - Cues: `warn` at 15 s (one bell) and 10 s (two), then tick 3 · 2 · 1, then `go`.
+  - `sw.js`: page network-first (saved copy after 4 s or offline), libraries cache-first, images saved copy then refresh; never Supabase, never `?fixture`. Bump `CACHE` only to throw saved copies away.
+  - iOS suspends the page behind another app, so no web sound can play there; that needs Web Push from a server.
+  - Checks: `tests/resume86.js`.
 - **Exercise motion source (v76 pictograms, retired from the UI in v81)**: `Claude outputs/pictograms/` — `catalogue2.js` (every exercise as a pose function of s, or φ for cycles) and `gen2.js` (two-bone IK, joint limits per sample, chirality `chi`, tempo L/E/C). The Blender pipeline samples it (`atlas-3d/dump76.js` → `v76.json`) and re-solves each pose on Atlas's body. `EX_CAT` (name, group) and `EX_ALIAS` (typed names → catalogue) define the library; `exCanon()` folds names. `ex/*.png` are legacy and unused.
 
 ## Money
