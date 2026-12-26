@@ -28,13 +28,13 @@ const { chromium, serve, stub, killIntro } = require('./base');
 
   // a hidden screen loads nothing until it opens
   reqs = [];
-  let r = await page.evaluate(() => ({ prs: document.querySelectorAll('#prList .exa').length, waiting: document.querySelectorAll('#prList .exa[data-m]').length }));
+  let r = await page.evaluate(() => ({ prs: document.querySelectorAll('#liftList .exa').length, waiting: document.querySelectorAll('#liftList .exa[data-m]').length }));
   await sleep(1200);
-  check('Records screen (hidden): its figures wait', r.prs > 0 && r.waiting === r.prs && reqs.length === 0, `${r.waiting}/${r.prs} waiting, ${reqs.length} requests`);
-  await page.evaluate(() => paneShow('gym', 'records')); await sleep(2500);
-  r = await page.evaluate(() => [...document.querySelectorAll('#prList .exa')].filter(e => { const b = e.getBoundingClientRect(); return b.bottom > 0 && b.top < innerHeight; }).map(e => !!(e.style.maskImage || e.style.webkitMaskImage)));
-  check('Records screen opened: the figures on screen load', r.length > 0 && r.every(Boolean), `${r.filter(Boolean).length}/${r.length}`);
-  await page.evaluate(() => paneShow('gym', 'today')); await sleep(300);
+  check('Lifts screen (hidden): its figures wait', r.prs > 0 && r.waiting === r.prs && reqs.length === 0, `${r.waiting}/${r.prs} waiting, ${reqs.length} requests`);
+  await page.evaluate(() => paneShow('gym', 'lifts')); await sleep(2500);
+  r = await page.evaluate(() => [...document.querySelectorAll('#liftList .exa')].filter(e => { const b = e.getBoundingClientRect(); return b.bottom > 0 && b.top < innerHeight; }).map(e => !!(e.style.maskImage || e.style.webkitMaskImage)));
+  check('Lifts screen opened: the figures on screen load', r.length > 0 && r.every(Boolean), `${r.filter(Boolean).length}/${r.length}`);
+  await page.evaluate(() => paneShow('gym', 'train')); await sleep(300);
 
   // picker: the rows on screen first, the rest trickle in
   reqs = []; const t0 = Date.now();

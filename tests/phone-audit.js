@@ -5,12 +5,12 @@ const { chromium, serve, stub, killIntro } = require('./base');
 const fs = require('fs');
 const OUT = process.argv[2] || '/tmp/atlas-phone-audit'; fs.mkdirSync(OUT, { recursive: true });
 const MIN = +(process.env.MIN || 40);
-const SCREENS = [['home'], ['schedule', 'today'], ['schedule', 'calendar'], ['schedule', 'upcoming'], ['gym', 'today'], ['gym', 'history'], ['gym', 'progress'], ['gym', 'records'],
-  ['money', 'overview'], ['money', 'charges'], ['money', 'insights'], ['money', 'recurring'], ['rent', 'checks'], ['rent', 'electricity'], ['rent', 'water'],
-  ['goals', 'active'], ['goals', 'done'], ['chores', 'due'], ['chores', 'all']];
+const SCREENS = [['today'], ['calendar'], ['chores'], ['goals'], ['gym', 'train'], ['gym', 'history'], ['gym', 'lifts'],
+  ['money', 'month'], ['money', 'charges'], ['money', 'bills'], ['rent'], ['meters', 'electricity'], ['meters', 'water']];
 // sheets: [section, label, js that opens it]
 const SHEETS = [
-  ['schedule', 'event-new', "eventSheet()"], ['schedule', 'program', "programSheet()"],
+  ['calendar', 'event-new', "eventSheet()"], ['today', 'program', "programSheet()"], ['today', 'program-edit', "programEditSheet()"], ['today', 'add', "addSheet()"],
+  ['gym', 'lift', "liftSheet('Bench Press')"], ['money', 'menu', "moneyMenu()"], ['money', 'files', "fileSheet()"], ['rent', 'renew', "renewSheet()"],
   ['gym', 'kind', "kindSheet()"], ['gym', 'picker', "startFree()"], ['gym', 'workout', "woSheet(window._gymWos[0].id)"],
   ['money', 'expense-new', "expenseSheet()"], ['money', 'expense', "expenseSheet((window._monthExpenses||[])[0]?.id)"], ['money', 'budget', "budgetSheet()"], ['money', 'import', "importSheet()"],
   ['goals', 'goal-new', "goalSheet()"], ['chores', 'chore-new', "choreSheet()"], ['rent', 'reading-new', "readingSheet('electricity')"],

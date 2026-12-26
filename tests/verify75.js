@@ -207,7 +207,7 @@ let PORT;
 
     // minimise / resume
     await tap(page, '.lv-head .icon-btn[aria-label="Minimise"]', touch); await sleep(600);
-    check('phone: minimise shows the Resume banner', !(await page.evaluate(() => liveOpenNow())) && await page.locator('.sess-live').count() === 1);
+    check('phone: minimise shows the Resume banner', !(await page.evaluate(() => liveOpenNow())) && /in progress/.test(await page.locator('#gymNext').textContent()));
     await page.evaluate(() => restStart(60)); await sleep(400);
     check('phone: minimised banner shows the rest countdown', /rest [01]:\d\d/.test(await page.locator('#sessRest').textContent()), await page.locator('#sessRest').textContent());
     await page.evaluate(() => restStop()); await sleep(300);

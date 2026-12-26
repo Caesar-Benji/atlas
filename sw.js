@@ -1,4 +1,4 @@
-/* Atlas service worker (v86). One job: when the phone throws the page away mid-workout and there is no signal in the
+/* Atlas service worker (v86, reminders v87). One job: when the phone throws the page away mid-workout and there is no signal in the
    gym, opening Atlas again must still open Atlas. The page itself is always asked for from the network first, so a new
    version shows up as before; the saved copy is used only when the network fails or takes over 4 seconds.
    Supabase is never touched: no account data is stored here. */
@@ -31,4 +31,21 @@ self.addEventListener('fetch', e => {
   if(r.mode === 'navigate'){ if(u.origin === location.origin) e.respondWith(page(e)); }
   else if(LIBS.test(u.href)) e.respondWith(lib(r));
   else if(u.origin === location.origin && /\.(png|jpg|webp|webmanifest)$/.test(u.pathname)) e.respondWith(asset(e));
+});
+
+/* ---------- reminders (v87) ----------
+   The Edge Function `remind` sends {title, body, tag}. iOS takes the permission away from an app that receives a push
+   and shows nothing, so something is always shown, even if the message can't be read. */
+self.addEventListener('push', e => {
+  let m = {}; try{ m = e.data.json(); }catch(err){}
+  e.waitUntil(self.registration.showNotification(m.title || 'Atlas', {body: m.body || 'Something is due today.', tag: m.tag || 'atlas', icon: 'apple-touch-icon.png?v=59', data: {url: './#today'}}));
+});
+/* a tap brings Atlas forward on Today (the page itself decides: a running workout stays on screen), or opens it */
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const open = (await self.clients.matchAll({type: 'window', includeUncontrolled: true}))[0];
+    if(open){ open.postMessage('today'); return open.focus(); }
+    return self.clients.openWindow(new URL('./#today', self.registration.scope).href);
+  })());
 });

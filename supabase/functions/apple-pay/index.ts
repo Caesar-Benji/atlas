@@ -75,13 +75,26 @@ function parseDate(v: unknown): string {
 
 // Shortcuts may hand over the symbol or a local code rather than ISO 4217.
 function normCurrency(v: unknown): string {
-  const c = clip(v, 8).toUpperCase().replace(/\s+/g, "");
+  // some cards send the whole price ("₪3,112.0") as the currency: only the letters or the symbol count
+  const c = clip(v, 24).toUpperCase().replace(/[\s\d.,]+/g, "").slice(0, 8);
   if (!c || c === "₪" || c === "NIS" || c === "ILS" || c === "שח" || c === 'ש"ח' || c === "IL") return "ILS";
   if (c === "$" || c === "US$") return "USD";
   if (c === "€") return "EUR";
   if (c === "£") return "GBP";
   return c;
 }
+
+// First guess at a category from the shop's name, used when Benji hasn't taught one. Order matters.
+// NOTE: index.html has the same list (CAT_RULES) — change both together.
+const CAT_RULES: [string, RegExp][] = [
+  ["Health", /סופר.?פארם|פארם|בית מרקחת|דראגסטור|כושר|בריאות|מרפא|רפוא|מכבי|super.?(ph|f)arm|pharm|myprotein/i],
+  ["Transport", /אנרגיה|דלק|סונול|דור אלון|(^|\s)פז(\s|$|yellow)|מתנ.?ח|צמיג|רכב|תחבורה|חניו|חניה|פנגו|רב קו|נסיע|yellow|sonol|delek|dor alon|pango|parking|\bgett\b|\brail(way)?s?\b|israel rain|\btaxi\b/i],
+  ["Food", /מסעד|קפה|בורגר|פיצ|מאפ|שווארמה|פלאפל|סושי|מקדונלד|ביר.?גארדן|(^|\s)בר(\s|$)|restaurant|pizza|burger|\bcaf[eé]\b|coffee|espresso|\bbar\b|\bbeer\b|italian|\bgrill\b|sushi|noodle|bay?kery|roladin|mcdonald|\bwolt\b|falafel|shawarma|abulafia/i],
+  ["Groceries", /מזון|סופר|מרקט|חקלאית|שוק|shufersal|carrefour|rami levi|rami levy|victory|supermarket|\bmarket\b|am.?pm/i],
+  ["Shopping", /איקאה|דקטלון|טיפוח|יופי|אופנה|מספרה|ביגוד|מוצרי|\bikea\b|\bace\b|decathlon|\bksp\b|\bzara\b|castro|\bfox\b|\bgolf\b|maspera|barber/i],
+  ["Fun", /תיירות|פנאי|בילוי|מלון|קולנוע|סינמה|באולינג|קריוקי|yes planet|cinema|\bhotels?\b|booking|six senses|\bbeach\b|\binpa\b/i],
+  ["Bills", /מוסדות|תקשורת|ביטוח|עיריי|מחשבים|חשמל|מים/i],
+];
 
 const clip = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
 
@@ -172,7 +185,7 @@ Deno.serve(async (req) => {
     if (rule) {
       category = rule.category ?? "Other";
       if (rule.description) description = rule.description;
-    }
+    } else category = (CAT_RULES.find(([, re]) => re.test(rawMerchant)) ?? ["Other"])[0] as string;
   }
   // A foreign-currency tap is the original amount, not what Cal will actually charge —
   // say so on the row so it's obvious why the statement won't match it later.
