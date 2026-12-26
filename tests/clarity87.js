@@ -2,7 +2,8 @@
 //   node tests/clarity87.js logic     which months count, what is asked for, keyword filing, fixed charges, the Excel statement
 //   node tests/clarity87.js flows     Today's list, starting a workout, a clock left running, renewing a lease, the program and its push subscription
 //   node tests/clarity87.js layout    every screen, phone 390 / 320 and computer, five datasets: nothing sideways, all four sections in view
-// No argument runs all three. statement-sample.xlsx is made up; it has the headings of a Cal export.
+//   node tests/clarity87.js stage     Atlas, the tiles and the panel on Today at ten sizes (v89)
+// No argument runs all four. statement-sample.xlsx is made up; it has the headings of a Cal export.
 const { chromium, serve, stub, killIntro } = require('./base');
 const path = require('path');
 const only = process.argv[2]; let n = 0, fails = 0;
@@ -94,8 +95,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
     // --- starting and finishing a workout
     ({ ctx, page, errs } = await open('today'));
-    check('demo: goals show up once there are some', /Goals/.test(await page.textContent('.td-links')));
+    check('demo: goals show up once there are some', /open goal/.test(await page.textContent('#tdGoals')));
     await page.evaluate(() => { window._gymWos.forEach(w => { if (w.workout_date === todayStr()) w.workout_date = '2026-12-25'; }); gymKeep(window._gymWos, window._allSets); renderNext(); });
+    await page.evaluate(() => { const at = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString(); }; window._events = [0, 1, 2, 3, 5].map(n => ({ id: 'e' + n, title: 'Event ' + n, starts_at: at(n), done: false })); renderEvList(); });
+    check('Today: only today\'s events are under On today, the next three under Coming up', await page.evaluate(() => /Event 0/.test(evToday.innerText) && !/Event 1/.test(evToday.innerText) && /Event 1[\s\S]*Event 2[\s\S]*Event 3/.test(evSoon.innerText) && !/Event 5/.test(evSoon.innerText) && /1 more event/.test(evSoon.innerText)));
     const k = await page.evaluate(() => nextKind());
     await page.tap('#tdNext .btn'); await sleep(900);
     r = await page.evaluate(() => ({ tab: window._curTab, open: liveOpenNow(), kind: gymDraft.kind, n: gymDraft.items.length, started: !!gymDraft.started }));
@@ -124,6 +127,26 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     check('no page errors (rent)', errs.length === 0, errs.join(' | ')); await ctx.close();
   };
 
+  // v89: Atlas in the middle, six tiles round him, the panel beside him (under him on a phone)
+  const stage = async () => {
+    for (const [w, h] of [[390, 844], [320, 640], [375, 667], [430, 932], [768, 1024], [900, 700], [1024, 768], [1280, 720], [1440, 900], [1920, 1080]]) {
+      const { ctx, page, errs } = await open('today', { w, h });
+      const bad = await page.evaluate(() => {
+        const R = e => e.getBoundingClientRect(), hit = (a, b) => a.left < b.right - .5 && b.left < a.right - .5 && a.top < b.bottom - .5 && b.top < a.bottom - .5, out = [];
+        const tiles = [...document.querySelectorAll('.tile')], st = R(document.querySelector('.stage')), date = R(document.querySelector('.td-date')), panel = R(document.querySelector('.panel')), im = R(document.querySelector('.stage img')), wide = innerWidth >= 900;
+        if (tiles.length !== 6) out.push(tiles.length + ' tiles');
+        if (Math.abs((im.left + im.right) / 2 - (st.left + st.right) / 2) > 1) out.push('Atlas off centre');
+        tiles.forEach((t, i) => { const r = R(t), n = t.innerText.trim(); if (r.left < 0 || r.right > innerWidth) out.push(n + ' off the page'); if (hit(r, date)) out.push(n + ' on the date'); if (hit(r, panel)) out.push(n + ' on the panel');
+          if (r.width < 44 || r.height < 44) out.push(n + ' too small'); tiles.slice(i + 1).forEach(u => { if (hit(r, R(u))) out.push(n + ' on ' + u.innerText.trim()); }); });
+        if (wide ? panel.left < st.right : panel.top < st.bottom - 1) out.push('panel over the stage');
+        if (wide && st.bottom > innerHeight) out.push('Atlas runs off the screen');
+        if (!wide && innerHeight > 800 && innerWidth < 500 && R(document.querySelector('#tdNext .nxt')).bottom > innerHeight - 70) out.push('the workout card is below the fold');
+        return out;
+      });
+      check(`stage ${w}×${h}`, !bad.length && !errs.length, bad.concat(errs).join(' · ')); await ctx.close();
+    }
+  };
+
   const layout = async () => {
     const SCREENS = ['today', 'calendar', 'chores', 'goals', 'gym', 'gym/history', 'gym/lifts', 'money', 'money/charges', 'money/bills', 'rent', 'meters', 'meters/water'];
     const jobs = []; for (const fixture of ['demo', 'worst', 'empty', 'one', 'huge']) for (const [w, h] of [[390, 844], [320, 640], [1280, 800], [768, 1024]]) if (w < 500 || fixture === 'demo' || fixture === 'worst') jobs.push([fixture, w, h]);
@@ -144,7 +167,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await Promise.all([run(), run(), run()]);
   };
 
-  for (const [k, f] of Object.entries({ logic, flows, layout })) if (!only || only === k) { try { await f(); } catch (e) { check(k + ' ran to the end', false, e.message.slice(0, 300)); } }
+  for (const [k, f] of Object.entries({ logic, flows, stage, layout })) if (!only || only === k) { try { await f(); } catch (e) { check(k + ' ran to the end', false, e.message.slice(0, 300)); } }
   await b.close(); srv.close();
   console.log(`\n${n - fails}/${n} passed`); process.exit(fails ? 1 : 0);
 })();

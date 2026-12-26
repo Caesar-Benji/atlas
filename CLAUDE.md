@@ -4,10 +4,11 @@ Atlas is Benji's personal life dashboard: one file, `index.html` (vanilla JS + C
 
 ## The shape of the app (v87)
 
-Benji: "how data is presented is very hard to understand, and it's a little bit overwhelming". The hub, the mastheads full of numbers and the insight screens are gone. The rules that replaced them:
+Benji: "how data is presented is very hard to understand, and it's a little bit overwhelming". The old hub page, the mastheads full of numbers and the insight screens are gone. The rules that replaced them:
 
 - **One answer at the top of each screen**, in words or one big number, with one main button. Anything else is a row below it or behind a tap. Before adding a number, ask what Benji would do differently because of it.
 - **Hide what isn't used, don't delete it.** Goals shows on Today only when there are goals; meters sit behind one row in Rent; calendar, chores and goals are screens under Today (`UNDER`). Old addresses (`#home`, `#schedule/...`) go through `MOVED`.
+- **Today is Atlas in the middle (v89)**. Benji on v87's first version: "it was Atlas as the main character in the middle and then everything around it. So maybe keep something like this, but also add like announcement or things I need to do ... on the right or the left". `.stage` holds him, the disc and six tiles (`TILES`); `--f` sizes all of it from the space there is. The `.panel` beside him (under him on a phone) holds the next workout, doses, today's events, Needs you, the week ahead and open goals. On a phone the tiles stand in two columns at his sides.
 - **"Needs you"** on Today is the only place that asks for things: program not set up, statement missing, lease ended, chores due. A row disappears when it is dealt with.
 - **Never show a number that isn't true yet.** Apple Pay only records taps, so a month is complete only when a card statement covers it (`moneyState`, `stmtCovers`, `stmtGap`; expense sources 'pdf' and 'import'). Averages, comparisons and fixed charges use complete months only; the running month says "Recorded in" and what is missing.
 - Sections open on their first screen every time; nothing remembers the last pane. Four fixed tabs at the bottom on a phone (no top bar), a top bar and two columns (`.cols`) on a computer. The version (`#ver`), Play intro and Sign out are at the foot of Today.
@@ -72,7 +73,7 @@ Since v87 a tap with no taught rule is filed by `CAT_RULES`, the keyword list th
 
 `?fixture=demo|worst|empty|one|huge` loads `dev-fixtures.js`, an in-memory Supabase stand-in with a toggle bar — use it for any UI work instead of the live database. Headless-Chromium harnesses in past sessions stubbed the CDN scripts (`supabase-js`, `chart.js`, `pdf.js`) via `page.route`; Chart.js needs a `Chart.defaults` stub or the script dies before the router's `const`s initialise.
 
-`NODE_PATH=$(npm root -g) node tests/<name>.js`: `clarity87` (parts `logic`, `flows`, `layout` can run side by side), `verify75`, `verify76`, `strips81`, `load82`, `live85`, `resume86`, `phone-audit`, and `phone77` (run it alone, its swipes are timed).
+`NODE_PATH=$(npm root -g) node tests/<name>.js`: `clarity87` (parts `logic`, `flows`, `stage`, `layout` can run side by side), `verify75`, `verify76`, `strips81`, `load82`, `live85`, `resume86`, `phone-audit`, and `phone77` (run it alone, its swipes are timed).
 
 ## Git
 
