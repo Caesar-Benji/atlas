@@ -2,7 +2,7 @@
    gym, opening Atlas again must still open Atlas. The page itself is always asked for from the network first, so a new
    version shows up as before; the saved copy is used only when the network fails or takes over 4 seconds.
    Supabase is never touched: no account data is stored here. */
-const CACHE = 'atlas-1';
+const CACHE = 'atlas-2';
 const LIBS = /^https:\/\/(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
