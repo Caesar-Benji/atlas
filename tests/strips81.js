@@ -1,5 +1,5 @@
-// v81: Atlas everywhere. Every catalogue name has both strips on disk at the right size (anim/<slug>.webp 20×384 px,
-// anim/sm/<slug>.webp 20×128 px), every exIcon/exFig draws an .exa mask and no SVG pictogram is left, in every
+// v81: Atlas everywhere. Every catalogue name has its small strip (anim/sm/<slug>.webp, 20×128 px) and, since v93, its
+// drawn loop (anim/hd/<slug>.bin, checked frame by frame in tests/loops93.js), every exIcon/exFig draws an .exa mask and no SVG pictogram is left, in every
 // section that shows an exercise: the picker, the exercise list, the live tile, the Up next line, the plan sheet,
 // the rest view and the finish list. Figures animate (rep loops and cardio cycles at their own pace); reduced
 // motion holds the first frame. v82: figures load lazily (tests/load82.js checks the order). run: NODE_PATH=$(npm root -g) node tests/strips81.js   (CHROME=1: installed Chrome)
@@ -19,19 +19,20 @@ const { chromium, serve, stub, killIntro } = require('./base');
     await page.evaluate(() => { const f = document.querySelector('[aria-label="Fixture"]'); if (f) f.style.display = 'none'; });
 
     if (!reduced) {
-      // every strip on disk, both sizes
-      const dims = await page.evaluate(() => Promise.all([...new Set(Object.values(EX_ANIM).map(a => a[0]))].flatMap(s => [['', 7680, 384], ['sm/', 2560, 128]].map(([d, w, h]) =>
-        new Promise(r => { const i = new Image(); i.onload = () => r([d + s, i.naturalWidth === w && i.naturalHeight === h, i.naturalWidth + '×' + i.naturalHeight]); i.onerror = () => r([d + s, false, 'missing']); i.src = 'anim/' + d + s + '.webp'; })))));
+      // every figure on disk
+      const dims = await page.evaluate(() => Promise.all([...new Set(Object.values(EX_ANIM).map(a => a[0]))].flatMap(s => [
+        new Promise(r => { const i = new Image(); i.onload = () => r(['sm/' + s, i.naturalWidth === 2560 && i.naturalHeight === 128, i.naturalWidth + '×' + i.naturalHeight]); i.onerror = () => r(['sm/' + s, false, 'missing']); i.src = 'anim/sm/' + s + '.webp'; }),
+        fetch('anim/hd/' + s + '.bin').then(async r => { const v = new DataView(await r.arrayBuffer()), n = v.getUint32(0, true); return ['hd/' + s, r.ok && n >= 20 && n <= 40, n + ' frames']; }).catch(() => ['hd/' + s, false, 'missing'])])));
       const off = dims.filter(d => !d[1]);
-      check(`every exercise has both strips at 20×384 and 20×128 (${dims.length} files)`, dims.length >= 98 && !off.length, off.map(d => d[0] + ' ' + d[2]).join(', '));
+      check(`every exercise has its small strip and its drawn loop (${dims.length} files)`, dims.length >= 98 && !off.length, off.map(d => d[0] + ' ' + d[2]).join(', '));
       const names = await page.evaluate(() => Object.keys(EX_ANIM).filter(k => k !== '_fallback').length);
       check('all 49 catalogue exercises are mapped', names >= 49, String(names));
       const fb = await page.evaluate(() => [exIcon('My odd lift'), exFig('My odd lift'), exIcon('Squat'), exFig('Squat'), exIcon('Treadmill')]);
-      check('custom names get the dumbbell strip', /anim\/sm\/fallback\.webp/.test(fb[0]) && /anim\/fallback\.webp/.test(fb[1]), fb[0].slice(0, 120));
+      check('custom names get the dumbbell strip', /anim\/sm\/fallback\.webp/.test(fb[0]) && /anim\/hd\/fallback\.bin/.test(fb[1]), fb[0].slice(0, 120));
       // v82: the strip a figure wants is its data-m until loaded (then the mask itself); the big tile shows its small strip meanwhile
       const want = h => (h.match(/data-m="([^"]+)"/) || h.match(/mask-image:url\(([^)]+)\)/) || [])[1];
-      check('exIcon is the small strip, exFig the big one', want(fb[2]) === 'anim/sm/squat.webp' && want(fb[3]) === 'anim/squat.webp', want(fb[2]) + ' / ' + want(fb[3]));
-      check('the big tile shows the small strip until its own is loaded', /mask-image:url\(anim\/(sm\/)?squat\.webp\)/.test(fb[3]) && !/exa-none/.test(fb[3]), fb[3].slice(0, 160));
+      check('exIcon is the small strip, exFig the drawn loop', want(fb[2]) === 'anim/sm/squat.webp' && want(fb[3]) === 'anim/hd/squat.bin', want(fb[2]) + ' / ' + want(fb[3]));
+      check('the big tile shows the small strip until its own is loaded', /mask-image:url\(anim\/sm\/squat\.webp\)/.test(fb[3]) && !/exa-none/.test(fb[3]), fb[3].slice(0, 160));
       check('cardio cycles carry their own pace', /class="exi exa cyc[ "]/.test(fb[4]) && /--exd:1\.1s/.test(fb[4]), fb[4].slice(0, 90));
     }
 
@@ -58,12 +59,13 @@ const { chromium, serve, stub, killIntro } = require('./base');
       gymDraft.items = [mk('Squat'), mk('Hip Thrust'), mk('Treadmill'), mk('My odd lift')];
       gymDraft.started = gymDraft.started || Date.now(); _liveAt = 0; gymDraft.at = 0; draftSave();
       closeSheet(); renderSession(); liveOpen(); liveRender(); liveChrome();
-    }); await sleep(500);
+    });
+    await page.waitForFunction(() => [...document.querySelectorAll('#liveTrack .ls-fig .exa')].every(e => e._hd && e._hd.k >= 0), null, { timeout: 15000 }).catch(() => {});
     const live = await page.evaluate(() => ({
-      tiles: [...document.querySelectorAll('#liveTrack .ls-fig .exa')].map(e => (e.style.maskImage || e.style.webkitMaskImage).replace(/.*anim\//, '').replace(/\.webp.*/, '')),
+      tiles: [...document.querySelectorAll('#liveTrack .ls-fig .exa')].map(e => e.classList.contains('exa-hd') ? e.dataset.hd.replace(/.*hd\//, '').replace('.bin', '') : 'small'),
       next: [...document.querySelectorAll('.lv-next .exa')].map(e => (e.style.maskImage || e.style.webkitMaskImage).replace(/.*anim\//, '').replace(/\.webp.*/, '')),
       list: document.querySelectorAll('.ex-ico .exa').length }));
-    check(`${tag}: live tiles are the big strips`, live.tiles.join() === 'squat,hip-thrust,treadmill,fallback', live.tiles.join());
+    check(`${tag}: live tiles are the drawn loops`, live.tiles.join() === 'squat,hip-thrust,treadmill,fallback', live.tiles.join());
     check(`${tag}: Up next uses the small strip`, live.next.length >= 1 && live.next.every(s => s.startsWith('sm/')), live.next.join());
     await page.evaluate(() => livePlan()); await sleep(450);
     r = await page.evaluate(() => [...document.querySelectorAll('.lp-main .fig .exa')].map(e => (e.style.maskImage || e.style.webkitMaskImage).replace(/.*anim\//, '').replace(/\.webp.*/, '')));

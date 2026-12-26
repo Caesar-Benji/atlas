@@ -2,7 +2,7 @@
    gym, opening Atlas again must still open Atlas. The page itself is always asked for from the network first, so a new
    version shows up as before; the saved copy is used only when the network fails or takes over 4 seconds.
    Supabase is never touched: no account data is stored here. */
-const CACHE = 'atlas-2';
+const CACHE = 'atlas-3';
 const LIBS = /^https:\/\/(cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
@@ -30,7 +30,7 @@ self.addEventListener('fetch', e => {
   if(r.method !== 'GET' || r.headers.has('range') || /[?&]fixture=/.test(u.search)) return;
   if(r.mode === 'navigate'){ if(u.origin === location.origin) e.respondWith(page(e)); }
   else if(LIBS.test(u.href) && !u.pathname.startsWith('/gh/')) e.respondWith(lib(r));
-  else if(u.origin === location.origin && !u.pathname.includes('/intro/') && /\.(png|jpg|webp|bin|webmanifest)$/.test(u.pathname)) e.respondWith(asset(e));
+  else if(u.origin === location.origin && !/\/(intro|anim\/hd)\//.test(u.pathname) && /\.(png|jpg|webp|bin|webmanifest)$/.test(u.pathname)) e.respondWith(asset(e));
 });
 
 /* ---------- reminders (v87) ----------

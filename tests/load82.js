@@ -4,6 +4,7 @@
 // fetches the current page's engraved strip first, then the others by distance, and swaps each in; nothing is
 // downloaded twice (the preloader and the mask share one cors request); a failed strip keeps the small one and is
 // not hammered; a page redrawn after loading gets the engraved strip straight away; a finished page still inverts.
+// v93: the engraved strip is now a drawn loop, anim/hd/<slug>.bin, played on a canvas (tests/loops93.js plays it).
 // run: NODE_PATH=$(npm root -g) node tests/load82.js   (CHROME=1: installed Chrome; BROWSER=webkit: Safari's engine,
 // unthrottled — CDP is Chromium-only — so the 'rows on screen first' timing check is skipped there)
 const { chromium, serve, stub, killIntro } = require('./base');
@@ -19,7 +20,7 @@ const { chromium, serve, stub, killIntro } = require('./base');
   let reqs = []; page.on('request', r => { if (/\/anim\//.test(r.url())) reqs.push({ u: r.url().split('/anim/')[1], t: Date.now() }); });
   await stub(page);
   let failBig = null;   // a slug whose engraved strip the network refuses
-  await page.route(/\/anim\/[a-z-]+\.webp/, r => failBig && r.request().url().endsWith('/anim/' + failBig + '.webp') ? r.abort() : r.continue());
+  await page.route(/\/anim\/hd\/[a-z-]+\.bin/, r => failBig && r.request().url().endsWith('/anim/hd/' + failBig + '.bin') ? r.abort() : r.continue());
   await page.goto(`http://127.0.0.1:${port}/index.html?fixture=demo#gym`, { waitUntil: 'load' }); await sleep(1100); await killIntro(page);
   await page.evaluate(() => { const f = document.querySelector('[aria-label="Fixture"]'); if (f) f.style.display = 'none'; });
   await sleep(600);
@@ -65,31 +66,32 @@ const { chromium, serve, stub, killIntro } = require('./base');
     return [...document.querySelectorAll('#liveTrack .ls-fig .exa')].map(e => ({ m: (e.style.maskImage || '').replace(/.*anim\//, '').replace(/\.webp.*/, ''), none: e.classList.contains('exa-none'), want: e.dataset.m || '' }));
   }, names);
   check('live: every tile draws at once on its small strip', live.length === 6 && live.every(x => x.m.startsWith('sm/') && !x.none), live.map(x => x.m).join(','));
-  check('live: each tile is waiting for its engraved strip', live.every((x, i) => x.want === 'anim/' + x.m.slice(3) + '.webp'), live.map(x => x.want).join(','));
+  check('live: each tile is waiting for its engraved strip', live.every((x, i) => x.want === 'anim/hd/' + x.m.slice(3) + '.bin'), live.map(x => x.want).join(','));
   const fin = await page.evaluate(() => getComputedStyle(document.querySelector('#ls3 .ls-fig .exa')).backgroundColor);
   check('live: a finished page inverts while on the small strip', /250, 249, 247/.test(fin), fin);
-  for (let i = 0; i < 60; i++) { if (await page.evaluate(() => /anim\/overhead-press\.webp/.test(document.querySelector('#ls2 .ls-fig .exa').style.maskImage))) break; await sleep(100); }
-  const order = reqs.filter(x => !x.u.startsWith('sm/')).map(x => x.u.replace('.webp', ''));
+  for (let i = 0; i < 60; i++) { if (await page.evaluate(() => document.querySelector('#ls2 .ls-fig .exa').classList.contains('exa-hd'))) break; await sleep(100); }
+  const order = reqs.filter(x => !x.u.startsWith('sm/')).map(x => x.u.replace('hd/', '').replace('.bin', ''));
   check('live: the current page\'s engraved strip is fetched first', order[0] === 'overhead-press', order.join(' '));
-  const cur = await page.evaluate(() => (document.querySelector('#ls2 .ls-fig .exa').style.maskImage || '').replace(/.*anim\//, '').replace(/\.webp.*/, ''));
+  const cur = await page.evaluate(() => { const e = document.querySelector('#ls2 .ls-fig .exa'); return e.classList.contains('exa-hd') ? e.dataset.hd.replace(/.*hd\/|\.bin/g, '') : 'small'; });
   check('live: the current tile swaps to the engraved strip', cur === 'overhead-press', cur);
   for (let i = 0; i < 80; i++) { if (await page.evaluate(() => !document.querySelector('#liveTrack .exa[data-m]'))) break; await sleep(250); }
-  const all = await page.evaluate(() => [...document.querySelectorAll('#liveTrack .ls-fig .exa')].map(e => (e.style.maskImage || '').replace(/.*anim\//, '').replace(/\.webp.*/, '')));
-  check('live: every other page follows', all.every(m => !m.startsWith('sm/')), all.join(','));
-  const big = reqs.filter(x => !x.u.startsWith('sm/')).map(x => x.u.replace('.webp', ''));
+  await sleep(600); const all = await page.evaluate(() => [...document.querySelectorAll('#liveTrack .ls-fig .exa')].map(e => e.classList.contains('exa-hd')));
+  check('live: every other page follows', all.every(Boolean), all.join(','));
+  const big = reqs.filter(x => !x.u.startsWith('sm/')).map(x => x.u.replace('hd/', '').replace('.bin', ''));
   const dist = big.map(u => Math.abs(names.map(s => s.toLowerCase().replace(/ /g, '-')).indexOf(u) - 2));
   check('live: the others come in by distance from the current page', dist.every((d, i) => i === 0 || d >= dist[i - 1]), big.join(' ') + ' → ' + dist.join(','));
   const dupBig = Object.entries(big.reduce((a, u) => (a[u] = (a[u] || 0) + 1, a), {})).filter(([, k]) => k > 1);
   check('live: every engraved strip downloaded once', dupBig.length === 0, dupBig.map(d => d.join('×')).join(' '));
-  r = await page.evaluate(() => { liveSlideRedo(2); const e = document.querySelector('#ls2 .ls-fig .exa'); return [e.dataset.m || '', (e.style.maskImage || '').replace(/.*anim\//, '')]; });
-  check('live: a page redrawn after loading gets the engraved strip straight away', r[0] === '' && /^overhead-press\.webp/.test(r[1]), JSON.stringify(r));
+const before = reqs.length;
+  r = await page.evaluate(async () => { liveSlideRedo(2); await new Promise(r => setTimeout(r, 350)); const e = document.querySelector('#ls2 .ls-fig .exa'); return [e.dataset.m || '', e.classList.contains('exa-hd')]; });
+  check('live: a page redrawn after loading gets its loop back at once, without a download', r[0] === '' && r[1] && reqs.length === before, JSON.stringify(r));
 
   // a strip the network refuses: the small one stays, and it is not asked for again and again
   failBig = 'dips'; reqs = [];
   await page.evaluate(() => { gymDraft.items.push({ ex: 'Dips', sets: 3, reps: 8, kg: 0, done: 0 }); draftSave(); liveRender(); liveGo(gymDraft.items.length - 1); });
   await sleep(4000);
   r = await page.evaluate(() => { const e = document.querySelector('#liveTrack .ls.cur .ls-fig .exa'); return { m: (e.style.maskImage || '').replace(/.*anim\//, '').replace(/\.webp.*/, ''), none: e.classList.contains('exa-none') }; });
-  const tries = reqs.filter(x => x.u === 'dips.webp').length;
+  const tries = reqs.filter(x => x.u === 'hd/dips.bin').length;
   check('failed strip: the tile keeps its small strip', r.m === 'sm/dips' && !r.none, JSON.stringify(r));
   check('failed strip: asked for once, not hammered', tries >= 1 && tries <= 2, `${tries} requests in 4 s`);
   check('no page errors', errs.length === 0, errs.slice(0, 2).join(' | '));

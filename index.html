@@ -473,6 +473,8 @@ input[type=range]{padding:0;background:transparent;border:0;height:30px;accent-c
 .exa.pull{animation-name:exaPull}
 .exa.cyc{animation:exaCyc var(--exd,1.2s) steps(20,jump-none) infinite}
 .ls:not(.cur) .exa{animation-play-state:paused}
+.exa.exa-none,.exa.exa-hd{background-color:transparent;animation:none}
+.exa.exa-hd canvas{display:block;width:100%;height:100%}   /* v93: the live tile's drawn loop (exaPlay) */
 .exa.exa-none{background-color:transparent}   /* v82: waiting for its strip (exaGet) — empty, never an ink square */
 @keyframes exaRep{
   0%,14%{-webkit-mask-position:0 0;mask-position:0 0;animation-timing-function:steps(20,jump-none)}
@@ -548,9 +550,9 @@ input[type=range]{padding:0;background:transparent;border:0;height:30px;accent-c
 .ls-done{display:none;align-items:center;gap:4px;color:var(--green)}
 .ls-done svg{width:10px;height:10px}
 .ls.fin .ls-done{display:inline-flex}
-.ls-fig{width:clamp(112px,19vh,168px);height:clamp(112px,19vh,168px);border-radius:clamp(30px,5vh,44px);background:var(--surface);border:1px solid var(--border);box-shadow:0 1px 2px rgba(26,26,24,.05),0 14px 34px -18px rgba(26,26,24,.3);display:flex;align-items:center;justify-content:center;margin:14px 0 16px;color:var(--accent);transition:background-color 320ms var(--ease-out),border-color 320ms var(--ease-out)}
+.ls-fig{width:clamp(112px,64vh - 300px,264px);height:clamp(112px,64vh - 300px,264px);border-radius:clamp(30px,5vh,44px);background:var(--surface);border:1px solid var(--border);box-shadow:0 1px 2px rgba(26,26,24,.05),0 14px 34px -18px rgba(26,26,24,.3);display:flex;align-items:center;justify-content:center;margin:14px 0 16px;color:var(--accent);transition:background-color 320ms var(--ease-out),border-color 320ms var(--ease-out)}
 .ls-fig .exi{width:72%;height:72%}
-.ls-fig .exa{width:88%;height:88%}
+.ls-fig .exa{width:92%;height:92%}
 .ls.fin .ls-fig{background:var(--accent);border-color:var(--accent)}
 .ls.fin .ls-fig .exi{color:var(--on-ink)}
 .ls-name{font-size:28px;font-weight:700;letter-spacing:-.028em;line-height:1.08;margin:0;text-wrap:balance;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
@@ -1178,7 +1180,7 @@ button.cbar{padding:7px 0}
       <button class="icon-btn" id="signOutBtn" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
     </header>
     <main id="main"></main>
-    <footer class="foot"><span id="ver">v92</span><button class="linkish" type="button" onclick="atlasIntro()">Play intro</button><button class="linkish" type="button" id="signOutFoot">Sign out</button></footer>
+    <footer class="foot"><span id="ver">v93</span><button class="linkish" type="button" onclick="atlasIntro()">Play intro</button><button class="linkish" type="button" id="signOutFoot">Sign out</button></footer>
   </div>
 </div>
 
@@ -1258,7 +1260,7 @@ async function submitGuard(e, fn){
 }
 
 if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-console.log('Atlas v92');
+console.log('Atlas v93');
 
 // if a file is dropped outside the import box, don't let the browser navigate away to the PDF
 window.addEventListener('dragover', e => e.preventDefault());
@@ -1949,8 +1951,8 @@ function setLabel(s){
 /* Atlas himself, everywhere (v81; v78 pilot, v79 detailed, v80 rebuilt to the Blender research plan). Every exercise
    is the rigged Atlas rendered in Blender (Claude outputs/atlas-3d, generated — do not hand-edit the strips): v76's
    pose functions re-solved on his body, equipment built around him, the engraving measured against the Gym hero.
-   Two sizes, two assets: anim/<slug>.webp is 20 frames of 384 px in the engraved look, for the live-room tile
-   (exFig); anim/sm/<slug>.webp is the same 20 frames at 128 px in the small look (bold outline, flat shading, no
+   Two sizes, two assets: anim/hd/<slug>.bin is the whole rep in the engraved look, 20-40 frames of 512 px, for the
+   live-room tile (exFig, played by exaPlay, v93); anim/sm/<slug>.webp is the same 20 frames at 128 px in the small look (bold outline, flat shading, no
    hatching — the engraving turns to grey below ~64 px), for every list, the "Up next" line, the plan sheet, the
    picker and the summaries (exIcon). Both are alpha masks tinted with currentColor, so a finished exercise inverts.
    EX_ANIM[name] = [slug, tempo, cycle s]: E/L strips are half a rep (start → turnaround) played out and back
@@ -2020,28 +2022,79 @@ const EX_ANIM = {
 const _exaHave = new Set(), _exaGet = new Map(), _exaFail = new Map();
 let _exaVis = 0, _exaBg = 0, _exaT = 0;
 function exStrip(name, big, cls){
-  const a = EX_ANIM[exCanon(name)] || EX_ANIM._fallback, sm = `anim/sm/${a[0]}.webp`, want = big ? `anim/${a[0]}.webp` : sm;
-  const now = _exaHave.has(want) ? want : big ? sm : '', mask = now ? `-webkit-mask-image:url(${now});mask-image:url(${now})` : '';
+  const a = EX_ANIM[exCanon(name)] || EX_ANIM._fallback, sm = `anim/sm/${a[0]}.webp`, want = big ? `anim/hd/${a[0]}.bin` : sm;
+  const now = big || _exaHave.has(want) ? sm : '', mask = now ? `-webkit-mask-image:url(${now});mask-image:url(${now})` : '';
   return `<span class="exi exa${a[1] === 'L' ? ' pull' : a[1] === 'C' ? ' cyc' : ''}${now ? '' : ' exa-none'}${cls ? ' ' + cls : ''}"${now === want ? '' : ` data-m="${want}"`} style="${a[2] ? `--exd:${a[2]}s;` : ''}${mask}" aria-hidden="true"></span>`;
 }
 const exIcon = (name, cls) => exStrip(name, false, cls);     // small: lists, Up next, plan sheet, picker
 const exFig = name => exStrip(name, true);                    // big: the live-room tile
 function exaSet(e, u){
+  if(exaIO) exaIO.unobserve(e);
+  if(u.endsWith('.bin')){ if(_exaHD.has(u)) exaPlay(e, u); else delete e.dataset.m; return; }
   e.style.webkitMaskImage = e.style.maskImage = `url(${u})`;
   e.classList.remove('exa-none'); delete e.dataset.m;
-  if(exaIO) exaIO.unobserve(e);
+}
+/* v93: the live tile plays a drawn loop, anim/hd/<slug>.bin: u32 frames, u32 loop in ms, u32 size of every frame, then the
+   frames (512 px WebP, ink as alpha). The file stays compressed in memory and only the frame on show is decoded (a strip
+   of 36 such frames would take 38 MB per exercise). The canvas is tinted with the figure's own colour, so a finished
+   exercise inverts. Only the current page's figure moves; reduced motion, a hidden tab and the other pages hold still. */
+const _exaHD = new Map(), EXA_FAST = location.hostname.endsWith('github.io') ? 'https://cdn.jsdelivr.net/gh/Caesar-Benji/atlas@8ce3c9a814d83849d66e6049dfcd86950bf09535/' : '';
+/* the file: this phone's own saved copy, else jsDelivr's copy of this repo at the commit that has the loops (GitHub Pages is
+   5-10 times slower), else this site, which also steps in when the fast copy fails or isn't here after 4 s */
+async function exaFile(u){
+  const key = u + '?v=93', c = window.caches ? await caches.open('loops-93').catch(() => null) : null, hit = c && await c.match(key).catch(() => null);
+  if(hit) return hit.arrayBuffer();
+  const from = async a => { const r = await fetch(a); if(!r.ok) throw Error(u); return r.arrayBuffer(); };
+  let own, done; const mine = () => own = own || from(u);
+  const b = !EXA_FAST ? await from(u) : await Promise.any([from(EXA_FAST + u).catch(mine), new Promise(r => setTimeout(r, 4000)).then(() => { if(done) throw 0; return mine(); })]); done = true;
+  if(c) c.put(key, new Response(b.slice(0))).catch(() => {}); return b;
+}
+async function exaLoop(u){
+  if(!window.createImageBitmap) return false;             // very old browser: the small strip stays
+  try{
+    const b = await exaFile(u), v = new DataView(b), n = v.getUint32(0, true), fr = []; let at = 8 + 4 * n;
+    for(let i = 0; i < n; i++){ const z = v.getUint32(8 + 4 * i, true); fr.push(new Blob([new Uint8Array(b, at, z)], {type: 'image/webp'})); at += z; }
+    (await createImageBitmap(fr[0])).close();
+    _exaHD.set(u, {n, ms: v.getUint32(4, true), fr, t: 0}); return true;
+  }catch(e){ return false; }
+}
+const _exaOn = new Set(), exaCalm = matchMedia('(prefers-reduced-motion: reduce)'); let _exaRaf = 0;
+function exaPlay(e, u){
+  if(e._hd) return;
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  e._hd = {u, c, x: c.getContext('2d'), k: -1, ink: '', busy: false, last: 0};
+  delete e.dataset.m; e.dataset.hd = u; _exaOn.add(e); if(!_exaRaf) _exaRaf = requestAnimationFrame(exaTick);
+}
+function exaTick(now){
+  _exaRaf = 0; let live = false, any = false;
+  for(const e of _exaOn){
+    if(!e.isConnected){ _exaOn.delete(e); continue; }
+    any = true; const h = e._hd, L = _exaHD.get(h.u), ls = e.closest('.ls'), run = !exaCalm.matches && !(ls && !ls.classList.contains('cur')) && e.getClientRects().length > 0;
+    if(run){ live = true; L.t += Math.min(100, now - (h.last || now)); } h.last = now;
+    if(h.busy) continue;
+    const k = Math.floor(L.t / L.ms * L.n) % L.n, ink = getComputedStyle(e).color;
+    if(k === h.k && ink === h.ink) continue;
+    h.busy = true;
+    createImageBitmap(L.fr[k]).then(b => {
+      const x = h.x; x.globalCompositeOperation = 'copy'; x.drawImage(b, 0, 0, 512, 512); b.close();
+      x.globalCompositeOperation = 'source-in'; x.fillStyle = ink; x.fillRect(0, 0, 512, 512); h.ink = ink;
+      if(h.k < 0){ e.style.webkitMaskImage = e.style.maskImage = ''; e.classList.remove('exa-none'); e.classList.add('exa-hd'); e.append(h.c); }
+      h.k = k;
+    }).catch(() => {}).finally(() => { h.busy = false; });
+  }
+  if(any) live ? _exaRaf = requestAnimationFrame(exaTick) : setTimeout(() => { if(!_exaRaf) _exaRaf = requestAnimationFrame(exaTick); }, 200);
 }
 /* download + decode a strip once, then give every figure waiting for it its mask */
 function exaGet(u){
   let p = _exaGet.get(u);
   if(!p){
-    const img = new Image();
-    p = new Promise(res => {
+    p = (u.endsWith('.bin') ? exaLoop(u) : new Promise(res => {
+      const img = new Image();
       img.onload = () => img.decode().then(() => res(true), () => res(true));   // loaded is enough; decode() only warms it
       img.onerror = () => res(false);
       img.crossOrigin = 'anonymous';   // masks are fetched in cors mode: match it, or the mask downloads the strip again
       img.src = u;
-    }).then(ok => {
+    })).then(ok => {
       if(ok) _exaHave.add(u); else { _exaGet.delete(u); _exaFail.set(u, Date.now()); setTimeout(exaPump, 20500); }
       document.querySelectorAll('.exa[data-m]').forEach(e => { if(e.dataset.m === u && (ok || e.classList.contains('exa-none'))) exaSet(e, u); });
       return ok;
