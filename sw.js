@@ -29,7 +29,7 @@ self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   if(r.method !== 'GET' || r.headers.has('range') || /[?&]fixture=/.test(u.search)) return;
   if(r.mode === 'navigate'){ if(u.origin === location.origin) e.respondWith(page(e)); }
-  else if(LIBS.test(u.href)) e.respondWith(lib(r));
+  else if(LIBS.test(u.href) && !u.pathname.startsWith('/gh/')) e.respondWith(lib(r));
   else if(u.origin === location.origin && !u.pathname.includes('/intro/') && /\.(png|jpg|webp|bin|webmanifest)$/.test(u.pathname)) e.respondWith(asset(e));
 });
 

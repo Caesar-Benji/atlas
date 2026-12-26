@@ -7,16 +7,20 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2323221f'/%3E%3Cstop offset='1' stop-color='%234a4741'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M24 6 L40 42 M24 6 L8 42 M13 30 Q24 22 35 30' fill='none' stroke='url(%23g)' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
 <script>
 /* The opening's pictures (v91), asked for before anything else on the page: a third of the size on a phone, kept in their own cache, and never cancelled,
-   so a start on a slow line has them ready for the next one. aiGet(name) -> Blob; aiGet.part() = how much has arrived. */
+   so a start on a slow line has them ready for the next one. GitHub Pages took 6-13 s for them, jsDelivr's copy of this repo takes 1-2 s;
+   Pages steps in for a file that fails there or isn't here after 2.5 s. aiGet(name) -> Blob; aiGet.part() = how much has arrived. */
 (() => {
-  const KB = [{final:161,hills:97,column:102,broken:73,shadow:20,hit3:1,hit4:1,hit5:1,hit6:1,hit7:1,robots:163,aim:190,ready:182,fire:120,puff0:32,puff1:30,puff2:32,puff3:33,flash:37,boom:169,casing:1},{final:46,hills:40,column:39,broken:29,shadow:9,hit3:1,hit4:1,hit5:1,hit6:1,hit7:1,robots:163,aim:55,ready:51,fire:33,puff0:13,puff1:11,puff2:12,puff3:13,flash:15,boom:64,casing:1}], C = 'intro-91';
+  const KB = [{final:161,hills:97,column:102,broken:73,shadow:20,hit3:1,hit4:1,hit5:1,hit6:1,hit7:1,robots:163,aim:190,ready:182,fire:120,puff0:32,puff1:30,puff2:32,puff3:33,flash:37,boom:169,casing:1},{final:46,hills:40,column:39,broken:29,shadow:9,hit3:1,hit4:1,hit5:1,hit6:1,hit7:1,robots:163,aim:55,ready:51,fire:33,puff0:13,puff1:11,puff2:12,puff3:13,flash:15,boom:64,casing:1}], C = 'intro-91',
+    FAST = location.hostname.endsWith('github.io') ? 'https://cdn.jsdelivr.net/gh/Caesar-Benji/atlas@73bc3c3387ba76b7f76719cf8be9dbd06024e0cd/' : '';      // the same files of this repo, at the commit that has them
   const small = Math.min(screen.width, screen.height) * Math.min(2, devicePixelRatio || 1) < 1000, got = new Map(), sizes = KB[small ? 1 : 0], sum = Object.values(sizes).reduce((a, b) => a + b); let here = 0;
   const kept = window.caches ? caches.open(C).catch(() => null) : Promise.resolve(null);
   const take = async n => {
     const u = 'intro/' + (n === 'robots' ? 'robots.bin' : (small ? 's/' : '') + n + '.webp') + '?v=91', c = await kept, hit = c && await c.match(u).catch(() => null);
     if(hit) return hit.blob();
-    const r = await fetch(u, {priority: 'high'}); if(!r.ok) throw Error(n);
-    const b = await r.blob(); if(c) c.put(u, new Response(b)).catch(() => {}); return b;
+    const from = async a => { const r = await fetch(a, {priority: 'high'}); if(!r.ok) throw Error(n); return r.blob(); };
+    let own, done; const mine = () => own = own || from(u), fast = from(FAST + u.split('?')[0]).catch(mine);
+    const b = await Promise.any([fast, new Promise(r => setTimeout(r, 2500)).then(() => done ? fast : mine())]); done = true;
+    if(c) c.put(u, new Response(b)).catch(() => {}); return b;
   };
   const seen = new Set();
   window.aiGet = n => { let p = got.get(n); if(!p){ p = take(n); p.then(() => { if(!seen.has(n)){ seen.add(n); here += sizes[n]; } }, () => got.delete(n)); got.set(n, p); } return p; };
@@ -1174,7 +1178,7 @@ button.cbar{padding:7px 0}
       <button class="icon-btn" id="signOutBtn" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
     </header>
     <main id="main"></main>
-    <footer class="foot"><span id="ver">v91</span><button class="linkish" type="button" onclick="atlasIntro()">Play intro</button><button class="linkish" type="button" id="signOutFoot">Sign out</button></footer>
+    <footer class="foot"><span id="ver">v92</span><button class="linkish" type="button" onclick="atlasIntro()">Play intro</button><button class="linkish" type="button" id="signOutFoot">Sign out</button></footer>
   </div>
 </div>
 
@@ -1254,7 +1258,7 @@ async function submitGuard(e, fn){
 }
 
 if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-console.log('Atlas v91');
+console.log('Atlas v92');
 
 // if a file is dropped outside the import box, don't let the browser navigate away to the PDF
 window.addEventListener('dragover', e => e.preventDefault());
@@ -4807,7 +4811,7 @@ function drawMeterCharts(){
 /* ================= INTRO: Atlas holds the line (plays on a cold load, before the login) =================
    v90. Atlas is engraved pictures Benji made (intro/*.webp), cut out and bent on meshes. The robots are 3D models from Blender
    with their moves (intro/robots.bin), hatched live. Ink on the page's own paper colour, as sharp as the screen. Source: Claude outputs/atlas-3d-v4/opening/.
-   The film never holds the app up: a small wordmark with a line shows how much has arrived; not here after 3.5 s (7 s when most of
+   The film never holds the app up: a small wordmark with a line shows how much has arrived; not here after 3.5 s (7 s when a third of
    it is) = the last moment, still, or it leaves, and the downloads go on for the next start (aiGet, first script in <head>).
    Less motion asked for: the same still. A tap, a key or Skip ends it. */
 const RJ = {"parts":["pelvis","chest","head","uaL","faL","thL","shL","ftL","uaR","faR","thR","shR","ftR"],"off":[[0,3984],[3984,6324],[10308,3432],[13740,3504],[17244,3924],[21168,1104],[22272,1884],[24156,1800],[25956,3504],[29460,3780],[33240,1104],[34344,1884],[36228,1800]],"nv":11338,"ni":38028,"march":[46,5],"fight":[72,3],"at":[0,68028,113380,136056,212112,253972],"hits":[[-0.16,-4.513,1.921],[1.125,-5.594,1.387],[-0.278,-2.574,1.825]],"hit_t":[2.97,3.57,4.22],"muzzle":0};      // the robots: parts, moves, where they are hit (shapes in intro/robots.bin)
@@ -5055,7 +5059,7 @@ function atlasIntro(){
     f.early.then(() => { early = true; if(calm) run(true); }).catch(() => finish(true));
     if(!calm) f.all.then(() => run(false)).catch(() => early ? run(true) : finish(true));
     const late = () => {
-      if(aiGet.part() > .5 && performance.now() - me.born < AI_T.most) me.wait = setTimeout(late, 200);
+      if(aiGet.part() > .3 && performance.now() - me.born < AI_T.most) me.wait = setTimeout(late, 200);
       else early ? run(true) : finish(true);
     };
     me.wait = setTimeout(late, AI_T.wait);
