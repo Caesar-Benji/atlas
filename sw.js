@@ -30,7 +30,7 @@ self.addEventListener('fetch', e => {
   if(r.method !== 'GET' || r.headers.has('range') || /[?&]fixture=/.test(u.search)) return;
   if(r.mode === 'navigate'){ if(u.origin === location.origin) e.respondWith(page(e)); }
   else if(LIBS.test(u.href)) e.respondWith(lib(r));
-  else if(u.origin === location.origin && /\.(png|jpg|webp|webmanifest)$/.test(u.pathname)) e.respondWith(asset(e));
+  else if(u.origin === location.origin && /\.(png|jpg|webp|bin|webmanifest)$/.test(u.pathname)) e.respondWith(asset(e));
 });
 
 /* ---------- reminders (v87) ----------

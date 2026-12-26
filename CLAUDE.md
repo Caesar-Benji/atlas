@@ -20,6 +20,13 @@ Benji: "how data is presented is very hard to understand, and it's a little bit 
 - `pg_cron` job `atlas-remind` calls the Edge Function `remind` every 5 minutes through `pg_net` with a secret. It sends one web push per due, unticked dose to each device in `push_subs`; `push_log` stops doubles. VAPID keys and the secret live only in `push_config` (RLS on, no policies). `PUSH_KEY` in index.html is the public half. SQL: `supabase/push.sql`.
 - The phone side is `pushEnable()` and the push / notificationclick handlers in `sw.js`. iOS needs Atlas opened from the home-screen icon, and asks for permission only inside a tap.
 
+## The opening (v90)
+
+- Plays on a cold load before the login, and from Play intro. Atlas is engraved pictures Benji generated, cut out and bent on meshes; the robots are Blender models with their moves, hatched live in WebGL2 (Benji on generated robots: "I liked your robots more"). Assets in `intro/` (~1.6 MB). `AI_V` is their version, `AI_T` the times in seconds.
+- The code between the INTRO comment and `atlasIntro()` is generated: source, build and preview are in `Claude outputs/atlas-3d-v4/opening/` (`README.md`). Don't hand-edit it.
+- It never holds the app up: pictures not here after 3.5 s = the last moment as a still, or it leaves; no WebGL2 or a failed download = it leaves; reduced motion = the still. A tap, a key or Skip ends it.
+- Under test, `await atlasIntroFrame(seconds)` draws one moment.
+
 ## Conventions that matter
 
 - **Bump the version on every deploy**: `<span id="ver">vN</span>` at the foot of Today and `console.log('Atlas vN')` near the top of the script. GitHub Pages sometimes fails silently and the CDN caches ~10 min — check `#ver` on the live site after pushing.

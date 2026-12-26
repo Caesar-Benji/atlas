@@ -720,7 +720,7 @@ bdi{unicode-bidi:isolate}
 
 /* ---------- intro (after sign-in) ---------- */
 #atlasIntro{position:fixed;inset:0;z-index:200;background:#f3f2ef;cursor:pointer;opacity:1}
-#atlasIntro canvas{display:block}
+#atlasIntro canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .ai-skip{position:absolute;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));background:rgba(251,250,248,.85);border:1px solid var(--border);border-radius:99px;padding:7px 15px;font-size:12.5px;font-weight:600;color:var(--accent2)}
 @media(hover:hover) and (pointer:fine){ .ai-skip:hover{color:var(--text);border-color:var(--accent)} }
 /* ---------- reduced motion: fewer and gentler, not none ---------- */
@@ -1156,7 +1156,7 @@ button.cbar{padding:7px 0}
       <button class="icon-btn" id="signOutBtn" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
     </header>
     <main id="main"></main>
-    <footer class="foot"><span id="ver">v89</span><button class="linkish" type="button" onclick="atlasIntro()">Play intro</button><button class="linkish" type="button" id="signOutFoot">Sign out</button></footer>
+    <footer class="foot"><span id="ver">v90</span><button class="linkish" type="button" onclick="atlasIntro()">Play intro</button><button class="linkish" type="button" id="signOutFoot">Sign out</button></footer>
   </div>
 </div>
 
@@ -1236,7 +1236,7 @@ async function submitGuard(e, fn){
 }
 
 if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-console.log('Atlas v89');
+console.log('Atlas v90');
 
 // if a file is dropped outside the import box, don't let the browser navigate away to the PDF
 window.addEventListener('dragover', e => e.preventDefault());
@@ -4787,431 +4787,242 @@ function drawMeterCharts(){
 }
 
 /* ================= INTRO: Atlas holds the line (plays on a cold load, before the login) =================
-   A ~6 s hand-drawn sequence on one canvas: the hub hero is sketched in, robots climb the hill
-   toward him, he fires three shots, they burst into ink, the wordmark is drawn, and the whole
-   thing fades into the hub. Everything except the hero PNG is drawn in code with a "rough"
-   double stroke whose jitter is re-rolled 12 times a second, the classic hand-animation line
-   boil. No libraries: rough.js / GSAP would do parts of this, but a fixed seeded renderer keeps
-   it tiny, offline-safe and testable frame by frame (window.atlasIntroFrame(t)). */
-const AI_INK = '#1c1b19', AI_PAPER = '#f3f2ef';
-const AI_SRC = 'hero-atlas-rifle.png?v=49';
-/* landmarks in image pixels: suppressor tip, hips (rotation centre), ejection port, barrel angle */
-const AI_IMG = {w: 762, h: 1121, muzzle: [754, 180], pivot: [340, 520], port: [478, 156], feet: 1114, axis: 2.5};
-const AI_T = {reveal: [0, 1.15], enter: .7, shots: [2.3, 2.85, 3.4], title: 4.05, out: 5.5, end: 6.1};
+   v90. Atlas is engraved pictures Benji made (intro/*.webp), cut out and bent on meshes. The robots are 3D models from Blender
+   with their moves (intro/robots.bin), hatched live. Ink on the page's own paper colour, as sharp as the screen. Source: Claude outputs/atlas-3d-v4/opening/.
+   The film never holds the app up: if the pictures aren't here after 3.5 s it shows the last moment, still, or leaves.
+   Less motion asked for: the same still. A tap, a key or Skip ends it. */
+const RJ = {"parts":["pelvis","chest","head","uaL","faL","thL","shL","ftL","uaR","faR","thR","shR","ftR"],"off":[[0,3984],[3984,6324],[10308,3432],[13740,3504],[17244,3924],[21168,1104],[22272,1884],[24156,1800],[25956,3504],[29460,3780],[33240,1104],[34344,1884],[36228,1800]],"nv":11338,"ni":38028,"march":[46,5],"fight":[72,3],"at":[0,68028,113380,136056,212112,253972],"hits":[[-0.16,-4.513,1.921],[1.125,-5.594,1.387],[-0.278,-2.574,1.825]],"hit_t":[2.97,3.57,4.22],"muzzle":0};      // the robots: parts, moves, where they are hit (shapes in intro/robots.bin)
+(()=>{
+const PI=Math.PI,{sin,cos,abs,min,max,exp,hypot,floor,sqrt}=Math,cl=x=>x<0?0:x>1?1:x,mix=(a,b,k)=>a+(b-a)*k,sm=(t,a,b)=>{t=cl((t-a)/(b-a));return t*t*(3-2*t)},out=(t,a,b,p=3)=>1-Math.pow(1-cl((t-a)/(b-a)),p),inn=(t,a,b,p=3)=>Math.pow(cl((t-a)/(b-a)),p);
+const kick=(t,s,a=.025,d=.1)=>t<s?0:t<s+a?(t-s)/a:exp(-(t-s-a)/d),spring=(t,s,f=3.2,d=5)=>t<s?0:1-exp(-(t-s)*d)*cos((t-s)*f*2*PI);
+const h1=n=>{n=sin(n*127.1+311.7)*43758.5453;return n-floor(n)},nz=(t,s=0)=>{const i=floor(t),f=t-i,u=f*f*(3-2*f);return mix(h1(i+s*57),h1(i+1+s*57),u)*2-1};
+const NAMES=['aim','final','ready','fire','hit3','hit4','hit5','hit6','hit7','puff0','puff1','puff2','puff3','flash','boom','column','broken','hills','shadow','casing'];
+// where the loose pieces sat in the picture of the hit robot (centres)
+const CUT={march:0,ready:1.36,aim:2.50,fight:3.40,end:5.95},END=8.1,OFF=.90;      // OFF: the robots' own clock runs behind by this in the fight
+const S3=2.97,SH=[3.85,4.45,5.10];                                       // the shots
+const T_TITLE=6.45;
+
+// ---- bones: a point follows the bones near it. b=[ax,ay,bx,by,reach]
+const RIG={
+ aim:{low:[540,870,560,700,150],torso:[540,640,480,360,150],head:[650,260,650,60,120],gun:[540,350,1550,335,75],fore:[800,440,560,630,75],up:[540,620,400,380,95],off2:[1220,390,1060,620,60],off1:[1020,630,880,540,70]},
+ ready:{low:[620,1050,620,840,200],torso:[600,700,560,360,150],head:[600,230,590,60,110],gun:[420,640,1220,735,70],armA:[380,360,280,600,80],armB:[290,630,560,740,60],armC:[800,460,900,720,60]},
+ fire:{feet:[180,1120,540,1080,90],robe:[320,950,330,560,170],torso:[310,440,310,240,90],head:[350,170,350,60,60],gun:[290,235,790,220,40],fore:[430,280,300,390,40],up:[290,380,220,250,50],off:[600,260,520,380,40]},
+ final:{feet:[240,1430,650,1410,110],robe:[430,1150,450,700,200],torso:[430,560,430,320,130],head:[437,235,437,80,85],gun:[350,320,780,660,60],armA:[280,310,250,470,70],armB:[270,490,480,470,55],armC:[590,350,640,590,45]}};
+const NX=26,NY=30;
+function weights(name,W,H,ox=0,oy=0){const R=RIG[name],k=R?Object.keys(R):[],n=(NX+1)*(NY+1),w=k.map(()=>new Float32Array(n));for(let j=0,i=0;j<=NY;j++)for(let a=0;a<=NX;a++,i++){const x=a/NX*W+ox,y=j/NY*H+oy;let s=0;k.forEach((b,q)=>{const [ax,ay,bx,by,r]=R[b],dx=bx-ax,dy=by-ay,t=cl(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)),d=max(1,hypot(x-ax-dx*t,y-ay-dy*t)/r);s+=w[q][i]=1/Math.pow(d,5)});k.forEach((_,q)=>w[q][i]/=s)}return{k,w}}
+// 2D matrices [a,b,c,d,e,f]
+const M=(...o)=>o.reduce((m,n)=>[m[0]*n[0]+m[2]*n[1],m[1]*n[0]+m[3]*n[1],m[0]*n[2]+m[2]*n[3],m[1]*n[2]+m[3]*n[3],m[0]*n[4]+m[2]*n[5]+m[4],m[1]*n[4]+m[3]*n[5]+m[5]]),T=(x,y)=>[1,0,0,1,x,y],R=(d,x=0,y=0)=>{const a=d*PI/180,c=cos(a),s=sin(a);return[c,s,-s,c,x-c*x+s*y,y-s*x-c*y]},K=(sx,sy,x=0,y=0)=>[sx,0,0,sy,x-sx*x,y-sy*y],I=[1,0,0,1,0,0];
+
+// ---- the robots: the real 3D models, drawn live as engraving (first pass: tone, hatching, part numbers; second pass: outlines)
+const V3=(a,b,k)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nr=a=>{const l=hypot(...a);return[a[0]/l,a[1]/l,a[2]/l]};
+function robots3d(gl,J,bin){
+const mk=(v,f)=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const x=gl.createShader(t);gl.shaderSource(x,'#version 300 es\nprecision highp float;precision highp int;\n'+s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));gl.attachShader(p,x)}gl.linkProgram(p);const u=n=>gl.getUniformLocation(p,n);return{p,u,a:n=>gl.getAttribLocation(p,n)}};
+const A=mk(`in vec3 p;in vec3 n;in vec2 k;uniform vec4 q;uniform vec3 o;uniform mat3 R;uniform vec3 E;uniform vec4 F;out vec3 op,cn,on;flat out float m;out float ao,iz;
+vec3 rot(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
+void main(){op=p*1.63835;on=n;vec3 w=rot(q,op)+o,c=(w-E)*R;cn=rot(q,n)*R;m=k.x*255.;ao=k.y;float z=-c.z;iz=1./z;gl_Position=vec4(c.x*F.x+F.z*z,c.y*F.y+F.w*z,z*1.01-.3,z);}`,
+`in vec3 op,cn,on;flat in float m;in float ao,iz;uniform float id,haze,px,seed;layout(location=0)out vec4 a;layout(location=1)out vec4 b;
+float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+// lines cut through the part at a slant, so they follow its form; their spacing stays the same on screen
+float ln(float u,float t){if(t<.03)return 0.;float g=max(length(vec2(dFdx(u),dFdy(u))),1e-6),s=log2(g*px),k=exp2(floor(s)),f=fract(s),x=u/k,i=floor(x),d=abs(fract(x)-.5)*k/g,odd=mod(i,2.);float hw=t*.5*k/g*(1.+f*(1.-odd))*(1.-odd*smoothstep(.15,.95,f));return smoothstep(-.6,.6,hw-d);}
+// plate work in the paper of the plate itself: seams, rivets, vents, small hatches. x: ink, y: bare paper beside a cut
+float h2(vec2 p){return h(vec3(p,seed+3.7));}
+vec2 work(vec2 p,float cs){float w=max(length(vec2(dFdx(p.x)+dFdy(p.x),dFdx(p.y)+dFdy(p.y))),length(fwidth(p))*.6)*.7,see=smoothstep(26.,54.,cs/w);if(see<=0.)return vec2(0.);vec2 c=floor(p/cs),q=(p/cs-c-.5)*cs,a=abs(q);float hs=cs*.5,lw=max(.0011,w*.62),e=0.,l=0.,k=h2(c);
+bool sx=h2(c+vec2(q.x>0.?1.:0.,.5))>.42,sy=h2(c.yx+vec2(q.y>0.?1.:0.,9.5))>.42;float dx=hs-a.x,dy=hs-a.y;
+if(sx){e=max(e,1.-smoothstep(lw-w*.6,lw+w*.6,dx));l=max(l,step(q.x,0.)*(1.-smoothstep(lw*2.4,lw*3.4,dx)));}if(sy){e=max(e,1.-smoothstep(lw-w*.6,lw+w*.6,dy));l=max(l,step(0.,-q.y)*(1.-smoothstep(lw*2.4,lw*3.4,dy)));}
+if(sx||sy){vec2 g=vec2(dx,dy)-.0125;float d=length(g),R=.0046;e=max(e,(1.-smoothstep(lw*.8-w*.4,lw*.8+w*.4,abs(d-R))));l=max(l,1.-smoothstep(R*.55,R*.8,d));}
+vec2 b=a-cs*vec2(.27,.22);float bd=length(max(b,0.))+min(max(b.x,b.y),0.)-.004;
+if(k<.24){e=max(e,1.-smoothstep(lw-w*.5,lw+w*.5,abs(bd)));e=max(e,step(bd,0.)*(1.-smoothstep(0.,.006,-bd))*step(0.,q.y)*.9);l=max(l,step(0.,bd)*(1.-smoothstep(lw*2.,lw*3.,bd))*step(q.y,0.));}
+else if(k<.40){float v=abs(fract(q.y/.0125+.5)-.5)*.0125;e=max(e,step(bd,0.)*(1.-smoothstep(.0021,.0021+w*.8,v)));}
+else if(k<.50){float d=length(q);e=max(e,1.-smoothstep(lw-w*.5,lw+w*.5,abs(d-cs*.2)));e=max(e,1.-smoothstep(lw-w*.5,lw+w*.5,abs(d-cs*.12)));e=max(e,1.-smoothstep(cs*.05-w,cs*.05+w,d));}
+return vec2(e,l*(1.-e))*see;}
+void main(){vec3 n=normalize(cn);if(!gl_FrontFacing)n=-n;vec3 L=normalize(vec3(-.50,.66,.56));float d=dot(n,L),lit=clamp(d*.62+.38,0.,1.),sp=pow(clamp(dot(n,normalize(L+vec3(0,0,1))),0.,1.),26.);
+float base=m<.5?.06:m<1.5?.42:m<2.5?.80:m<3.5?.92:0.,g=ns(op*34.+seed)*.6+ns(op*90.+seed)*.4,scr=smoothstep(.70,.78,ns(op*vec3(60.,60.,9.)+seed*3.));
+float t=base+(1.-lit)*.82+(1.-ao)*.62-sp*(m<.5?.30:.42)+(g-.5)*.22+scr*.08;t=clamp((t-.34)*1.28+.25,0.,1.);if(m<.5)t=max(t,.045+.06*g);vec3 aw=abs(normalize(on));vec2 pw=aw.x>aw.y&&aw.x>aw.z?op.yz:aw.y>aw.z?op.xz:op.xy,wk=m<.5?work(pw+vec2(.031,.017)*seed,.118):vec2(0.);
+float u=dot(op,vec3(.30,.34,.89)),v=dot(op,vec3(.80,-.45,.40));vec3 o2=normalize(on);if(abs(dot(o2,vec3(.30,.34,.89)))>.93)u=dot(op,vec3(.86,.5,-.1));if(abs(dot(o2,vec3(.80,-.45,.40)))>.93)v=dot(op,vec3(.1,.8,.6));
+u+=(ns(op*22.)-.5)*.006;float ink=ln(u,clamp(t*.98,0.,.74));ink=max(ink,ln(v,clamp((t-.44)*1.25,0.,.62)));ink=max(ink,smoothstep(.80,.97,t)*.92);ink=mix(ink,1.,t*t*.34);
+ink=max(ink*(1.-wk.y*.9),wk.x*.94);if(m>3.5)ink=0.;a=vec4(ink,haze,m>3.5?1.:0.,1.);b=vec4(n.xy*.5+.5,id/255.,clamp(iz*.8,0.,1.));}`);
+const C=mk(`in vec2 p;out vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}`,
+`in vec2 v;uniform sampler2D X,Y;uniform vec2 px;uniform float lw,al;out vec4 c;const vec3 PA=vec3(.953,.949,.937),IN=vec3(.082,.078,.071);
+vec2 one(vec2 q,out float hz){vec4 s=texture(X,q),y=texture(Y,q);float e=0.,in0=step(.002,y.z),near=y.w;hz=s.y;vec3 n=vec3(y.xy*2.-1.,0.);n.z=sqrt(max(0.,1.-dot(n.xy,n.xy)));
+for(int i=0;i<8;i++){float a=float(i)*.7854;vec2 o=vec2(cos(a),sin(a))*px*lw;vec4 z=texture(Y,q+o*(in0>.5?clamp(.35+y.w*1.9,.4,1.5):.8));float inn=step(.002,z.z);
+if(inn!=in0){e=1.;if(in0<.5){hz=texture(X,q+o*.8).y;}}else if(in0>.5&&abs(z.z-y.z)>.0015)e=max(e,z.w>=y.w-.004?.96:.8);else if(in0>.5){vec3 m=vec3(z.xy*2.-1.,0.);m.z=sqrt(max(0.,1.-dot(m.xy,m.xy)));e=max(e,smoothstep(.55,1.05,1.-dot(m,n))*.85);}}
+return vec2(max(s.x*in0,e),max(in0,e));}
+void main(){vec2 r=vec2(0.);float hz=0.,h1;for(int i=0;i<4;i++){vec2 o=(vec2(i&1,i>>1)-.5)*px*.9;vec2 k=one(v+o,h1);r+=k*.25;hz=max(hz,h1);}if(r.y<.004)discard;float ink=r.x/r.y;c=vec4(mix(IN,PA,mix(1.-ink,1.,hz)),1.)*r.y*al;}`);
+const at=J.at,b=(d,t=gl.ARRAY_BUFFER)=>{const x=gl.createBuffer();gl.bindBuffer(t,x);gl.bufferData(t,d,gl.STATIC_DRAW);return x},S16=(i,n)=>new Int16Array(bin,at[i],n),old=gl.createVertexArray(),va=gl.createVertexArray(),vq=gl.createVertexArray();
+gl.bindVertexArray(va);const att=(pr,n,s,t,nm,st)=>{const l=pr.a(n);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,t,nm,st,0)};
+b(S16(0,J.nv*3));att(A,'p',3,gl.SHORT,true,0);b(new Int8Array(bin,at[1],J.nv*4));att(A,'n',3,gl.BYTE,true,4);b(new Uint8Array(bin,at[2],J.nv*2));att(A,'k',2,gl.UNSIGNED_BYTE,true,0);b(new Uint16Array(bin,at[3],J.ni),gl.ELEMENT_ARRAY_BUFFER);
+gl.bindVertexArray(vq);b(new Float32Array([-1,-1,1,-1,-1,1,1,1]));att(C,'p',2,gl.FLOAT,false,0);gl.bindVertexArray(null);
+const NPA=J.parts.length,tr={march:S16(4,J.march[0]*J.march[1]*NPA*7),fight:S16(5,J.fight[0]*J.fight[1]*NPA*7)};
+const fb=gl.createFramebuffer(),T=[gl.createTexture(),gl.createTexture()],rb=gl.createRenderbuffer();let fw=0,fh=0;
+function size(W,H){const s=max(1,min(2,sqrt((W*H<2e6?2.7e6:5.2e6)/(W*H)))),w=W*s|0,h=H*s|0;if(w==fw&&h==fh)return;fw=w;fh=h;gl.bindFramebuffer(gl.FRAMEBUFFER,fb);T.forEach((t,i)=>{gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);const f=i?gl.NEAREST:gl.LINEAR;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,f);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,f);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0+i,gl.TEXTURE_2D,t,0)});gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1])}
+// where part k of robot r is at frame f (between two frames: a mix)
+function part(clip,f,r,k){const [n,c]=J[clip],a=tr[clip];f=min(max(f,0),n-1.001);const i=floor(f),u=f-i,A0=((i*c+r)*NPA+k)*7,B0=A0+c*NPA*7,p=[],q=[];for(let j=0;j<3;j++)p.push(mix(a[A0+j],a[B0+j],u)/1500);let d=0;for(let j=3;j<7;j++)d+=a[A0+j]*a[B0+j];const s=d<0?-1:1;for(let j=3;j<7;j++)q.push(mix(a[A0+j],s*a[B0+j],u));const l=hypot(...q);return{p,q:q.map(x=>x/l)}}
+// camera like the film's: from p to a, view angle, roll; f = focal length in screen pixels; cx, cy = middle of the view on screen
+function camera(p,a,roll,f,cx,cy){const z=nr(V3(p,a,-1)),x0=nr(cr([0,0,1],z)),y0=cr(z,x0),r=roll*PI/180,c=cos(r),s=sin(r),x=[0,1,2].map(i=>x0[i]*c+y0[i]*s),y=[0,1,2].map(i=>-x0[i]*s+y0[i]*c);return{p,x,y,z,f,cx,cy,to(w){const d=V3(w,p,-1),Z=-(d[0]*z[0]+d[1]*z[1]+d[2]*z[2]);return[cx+(d[0]*x[0]+d[1]*x[1]+d[2]*x[2])/Z*f,cy-(d[0]*y[0]+d[1]*y[1]+d[2]*y[2])/Z*f,f/Z]}}}
+// post: the 2D camera (zoom and shake) laid over the 3D one
+function draw(W,H,cm,list,{lw=1,hatch=1,al=1,post=[1,0,0,1,0,0]}={}){if(!list.length)return;size(W,H);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,fw,fh);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(A.p);gl.bindVertexArray(va);
+ const s=fw/W,z=hypot(post[0],post[1]),cx=post[0]*cm.cx+post[2]*cm.cy+post[4],cy=post[1]*cm.cx+post[3]*cm.cy+post[5];gl.uniformMatrix3fv(A.u('R'),false,[...cm.x,...cm.y,...cm.z]);gl.uniform3fv(A.u('E'),cm.p);gl.uniform4f(A.u('F'),cm.f*z*2/W,cm.f*z*2/H,cx/W*2-1,1-cy/H*2);gl.uniform1f(A.u('px'),max(2.9,min(W,H)*.0052*s*hatch));
+ const uq=A.u('q'),uo=A.u('o'),ui=A.u('id'),uh=A.u('haze'),us=A.u('seed');for(const o of list){for(let k=0;k<NPA;k++){if(o.only&&!o.only.includes(J.parts[k]))continue;const m=part(o.clip,o.f,o.r,k);gl.uniform4fv(uq,m.q);gl.uniform3fv(uo,m.p);gl.uniform1f(ui,1+o.r*NPA+k);gl.uniform1f(uh,o.haze||0);gl.uniform1f(us,o.r*7+k);gl.drawElements(gl.TRIANGLES,J.off[k][1],gl.UNSIGNED_SHORT,J.off[k][0]*2)}}
+ gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.useProgram(C.p);gl.bindVertexArray(vq);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,T[1]);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,T[0]);gl.uniform1i(C.u('X'),0);gl.uniform1i(C.u('Y'),1);gl.uniform2f(C.u('px'),1/fw,1/fh);gl.uniform1f(C.u('lw'),max(1,min(W,H)*.00155*s*lw));gl.uniform1f(C.u('al'),al);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.bindVertexArray(null)}
+return{draw,camera,part,J}}
+
+window.AtlasFilm=async(cv,o={})=>{
+const gl=cv.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:!!o.keep});if(!gl)throw Error('no webgl2');
+const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x};
+const P=gl.createProgram();gl.attachShader(P,sh(gl.VERTEX_SHADER,`#version 300 es
+in vec2 p;in vec2 q;uniform vec2 S;out vec2 v;void main(){v=q;gl_Position=vec4(p.x/S.x*2.-1.,1.-p.y/S.y*2.,0.,1.);}`));
+gl.attachShader(P,sh(gl.FRAGMENT_SHADER,`#version 300 es
+precision highp float;in vec2 v;uniform sampler2D X;uniform float haze,al,gam,inv;out vec4 c;const vec3 PA=vec3(.953,.949,.937),IN=vec3(.082,.078,.071);
+void main(){vec4 t=texture(X,v,-.6);float a=t.a;float g=a>.003?clamp(t.r/a,0.,1.):0.;g=pow(clamp((g-.05)/.93,0.,1.),gam);g=mix(g,1.,haze);if(inv>.5)g=1.-g;c=vec4(mix(IN,PA,g),1.)*a*al;}`));
+gl.linkProgram(P);gl.useProgram(P);const U=n=>gl.getUniformLocation(P,n),u={S:U('S'),haze:U('haze'),al:U('al'),gam:U('gam'),inv:U('inv')};
+gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+const vao=gl.createVertexArray();gl.bindVertexArray(vao);const idx=[];for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const a=j*(NX+1)+i,b=a+1,c=a+NX+1,d=c+1;idx.push(a,b,c,b,d,c)}
+const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(idx),gl.STATIC_DRAW);
+const N=(NX+1)*(NY+1),buf=new Float32Array(N*2),uv=new Float32Array(N*2);for(let j=0,i=0;j<=NY;j++)for(let a=0;a<=NX;a++,i++){uv[i*2]=a/NX;uv[i*2+1]=j/NY}
+const vb=gl.createBuffer(),tb=gl.createBuffer(),lp=gl.getAttribLocation(P,'p'),lq=gl.getAttribLocation(P,'q');gl.bindBuffer(gl.ARRAY_BUFFER,tb);gl.bufferData(gl.ARRAY_BUFFER,uv,gl.STATIC_DRAW);gl.enableVertexAttribArray(lq);gl.vertexAttribPointer(lq,2,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,buf.byteLength,gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(lp);gl.vertexAttribPointer(lp,2,gl.FLOAT,false,0,0);
+let bot=null;const an=gl.getExtension('EXT_texture_filter_anisotropic'),A={};
+const load=async n=>{const im=new Image();im.decoding='async';im.src=o.url?o.url(n):'art/'+n+'.png';await im.decode();const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4);A[n]={t,W:im.naturalWidth,H:im.naturalHeight,w:RIG[n]?weights(n,im.naturalWidth,im.naturalHeight,0,0):null}};
+const EARLY=['final','hills','column','broken','shadow','hit3','hit4','hit5','hit6','hit7'],early=Promise.all(EARLY.map(load)),all=early.then(()=>Promise.all([...NAMES.filter(n=>!EARLY.includes(n)).map(load),Promise.all([fetch(o.bin||'art/robots.bin').then(r=>{if(!r.ok)throw Error('robots');return r.arrayBuffer()}),RJ||fetch('art/robots.json').then(r=>r.json())]).then(([b,j])=>{bot=robots3d(gl,j,b);gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.useProgram(P)})]));early.catch(()=>{});all.catch(()=>{});if(!o.lazy)await all;
+let W,H,cam=I;
+const bots=(cm,list,o={})=>{if(!bot)return;bot.draw(W,H,cm,list,{post:cam,...o});gl.useProgram(P);gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb)};
+// a hatched shadow on the ground under a point of the 3D scene
+const under=(cm,p,w,hz)=>{const g=cm.to([p[0],p[1],0]);if(g[2]<=0||g[2]>H*3)return;const k=cl(1-p[2]/3.2);pic('shadow',at('shadow',g[0],g[1],w*g[2]*.20*(.6+.4*k),0,1,1.05),{haze:hz+.3*(1-k)})};
+
+// draw one picture. m: picture pixels -> screen; pose: {bone: matrix in picture pixels}; warp(x,y)->[dx,dy]
+function pic(n,m,{haze=0,al=1,gam=1,inv=0,pose,warp,ox=0,oy=0}={}){if(al<=.003||!A[n])return;const a=A[n],q=M(cam,m);const w=a.w,ms=pose&&w?w.k.map(b=>pose[b]||I):null;
+ for(let j=0,i=0;j<=NY;j++)for(let c=0;c<=NX;c++,i++){let x=c/NX*a.W+ox,y=j/NY*a.H+oy;const x0=x,y0=y;if(ms){let X=0,Y=0;for(let b=0;b<ms.length;b++){const k=w.w[b][i],z=ms[b];X+=k*(z[0]*x0+z[2]*y0+z[4]);Y+=k*(z[1]*x0+z[3]*y0+z[5])}x=X;y=Y}if(warp){const d=warp(x0,y0);x+=d[0];y+=d[1]}buf[i*2]=q[0]*x+q[2]*y+q[4];buf[i*2+1]=q[1]*x+q[3]*y+q[5]}
+ gl.bindTexture(gl.TEXTURE_2D,a.t);gl.bufferSubData(gl.ARRAY_BUFFER,0,buf);gl.uniform1f(u.haze,haze);gl.uniform1f(u.al,al);gl.uniform1f(u.gam,gam);gl.uniform1f(u.inv,inv);gl.drawElements(gl.TRIANGLES,idx.length,gl.UNSIGNED_SHORT,0)}
+// centre of a picture at x,y, h tall, turned
+const at=(n,x,y,h,rot=0,fl=1,sx=1)=>{const a=A[n];if(!a)return I;const s=h/a.H;return M(T(x,y),R(rot),K(s*fl*sx,s),T(-a.W/2,-a.H/2))};
+const puff=(x,y,s,age,life,seed,o2={})=>{if(age<0||age>life)return;const g=1-exp(-age*7),f=1-sm(age,life*.35,life);pic('puff'+(floor(seed*7)%4),at('puff'+(floor(seed*7)%4),x+(h1(seed)-.5)*s*.8*g,y-s*.35*age-(h1(seed+3)-.3)*s*.3*g,s*(.35+.85*g+.25*age),(h1(seed+5)-.5)*70+age*18*(h1(seed+8)-.5),h1(seed+2)>.5?1:-1),{al:f,haze:.12+.45*sm(age,0,life),...o2})};
+
+// ---- the figures
+const boom=(n,x,y,h,d,seed,life=.13)=>{if(d<0||d>life)return;const k=out(d,0,life*.5);pic(n,at(n,x,y,h*(.55+.6*k),seed*77),{al:1-inn(d,life*.6,life,2)})};
+const casing=(x,y,d,s,seed)=>{if(d<0||d>1)return;const vx=(150+90*h1(seed))*s,vy=-(430+120*h1(seed+4))*s;pic('casing',M(T(x+vx*d,y+vy*d+1150*s*d*d),R(d*(900+300*h1(seed)))  ,K(s*.42,s*.42),T(-40,-15)),{})};
+// wind in the robe: below the belt, more towards the hem
+const wind=(t,y0,y1,amp,f=1)=>(x,y)=>{const k=sm(y,y0,y1);return[amp*k*(sin(t*2.6*f-y*.0075+x*.004)+.5*sin(t*4.3*f-y*.013)),amp*.25*k*sin(t*3.1*f+x*.012)]};
+
+function backdrop(kind,p,z){ // p: sideways drift, z: camera distance 0..1
+ const tall=H>W,U=max(H*.62,min(H,W*.62)),g=kind.ground;
+ pic('hills',M(T(W/2+p*W*.03,g-U*.115*kind.hill),K(1,1),K(max(W*1.25,U*2.2)/A.hills.W,U*.27*kind.hill/A.hills.H),T(-A.hills.W/2,-A.hills.H/2)),{haze:.66});
+ for(const [n,x,h,hz,dep] of kind.cols){const X=W*x+p*W*.10*dep;pic('shadow',at('shadow',X+h*U*.08,g+U*.012+h*U*.03*dep,h*U*.07),{haze:hz+.1});pic(n,at(n,X,g+h*U*.03*dep-h*U*.485,h*U),{haze:hz})}
+ for(let i=0;i<(tall?16:26);i++){const d=Math.pow(h1(i*3.1+kind.seed),1.6),x=h1(i*7.7+kind.seed)*1.2-.1,s=U*(.010+.034*d),n='hit'+(3+i%5);pic(n,at(n,W*x+p*W*.22*d,g+(H-g)*(.05+.95*d),s*(.5+h1(i)),h1(i*2)*360),{haze:.5-.35*d})}}
+
+const shots={
+march(t){const tall=H>W;let j=0;for(const q of [.24,.69,1.14])j+=kick(t,q,.02,.09);const e=sm(t,0,1.36),f=(tall?H*.5:H*8/9)/Math.tan((tall?40:46)*PI/360);
+ const ly=-9.2+2.35*(t+.3),cm=bot?bot.camera([tall?-.15:-.55,ly+mix(5.0,tall?3.9:4.05,e),.38],[tall?.22:.12,ly,mix(1.02,tall?1.08:1.14,e)],2.5-2*t,f,W/2,H/2):null;if(!cm)return;const hor=cm.to([0,-4000,0])[1];cam=M(T(W/2,H/2),K(1+.03*e,1+.03*e),T(-W/2+nz(t*17,1)*j*H*.003,-H/2+j*H*.012));
+ backdrop({ground:hor+H*.012,hill:1.15,seed:2,cols:tall?[['column',.92,.62,.45,.2],['broken',.08,.5,.45,.2]]:[['column',.075,.86,.42,.3],['broken',.95,.72,.42,.4],['column',.70,.50,.60,.1]]},(e-.5)*.4);
+ const F=t*24,hz=[0,.20,.26,.46,.50],L=[3,4,2,1,0];for(const i of L){const p=bot.part('march',F,i,0).p;under(cm,[p[0],p[1],.4],.95,.08+hz[i])}
+ const dust=(front)=>{for(const [n,q] of [.24,.69,1.14].entries()){const y=-9.2+2.35*(q+.3)+.45;for(let i=0;i<5;i++){const g=cm.to([.25+(h1(i+n*9)-.5)*.9,y+(h1(i*3+n)-.5)*.5,.06]);if((i%2==0)==front&&g[2]>0&&g[2]<H*2.5)puff(g[0],g[1],g[2]*(.26+.16*h1(i+n)),t-q-.02*i,.8,i*3.7+n*5+.3,{haze:.25})}}};
+ dust(false);bots(cm,L.map(i=>({clip:'march',f:F,r:i,haze:hz[i]})),{hatch:.62,lw:.72});dust(true)},
+ready(t){const d=t-CUT.ready,tall=H>W,z=d/(CUT.aim-CUT.ready),e=sm(z,0,1),g=H*.86;cam=M(T(W*.5,H*.42),K(1+.09*z,1+.09*z),T(-W*.5+nz(d*1.3)*W*.002,-H*.42));
+ backdrop({ground:g,hill:1.3,seed:5,cols:tall?[['broken',.88,.9,.42,.3]]:[['broken',.84,.98,.36,.4],['column',.665,.70,.55,.2]]},(.5-z)*1.1);
+ const h=tall?W*1.5:H*1.0,s=h/1064,br=sin(d*2.4),nod=out(d,.08,.5)*1,lift=inn(d,.72,1.12,3),tw=T(0,-br*3.2),to=M(tw,R(-lift*2.2,600,900)),hd=M(to,R(-4+4*nod+br*.4+lift*3,590,250)),gun=M(to,T(0,-lift*60),R(1.2-br*.5-lift*15,560,720)),x=tall?W*.60:W*.37;
+ pic('ready',M(T(x,tall?H*1.02-h*.5:H*.53),K(s,s),T(-690,-532)),{pose:{low:I,torso:to,head:hd,gun,armA:M(to,R(-lift*3,370,330)),armB:gun,armC:M(gun)},warp:wind(d,760,1064,7)});
+},
+aim(t){const d=t-CUT.aim,tall=H>W,z=d/(CUT.fight-CUT.aim),q=out(d,0,.34),k=kick(t,S3,.022,.075),k2=kick(t-.03,S3,.04,.11),g=H*.9;
+ const zoom=mix(1.16,1,q)*(1+.05*z)*(1+.012*k),fx=tall?W*.5:W*.5;cam=M(T(fx,H*.4),K(zoom,zoom),R(nz(t*30)*k*.5),T(-fx+nz(t*41,3)*k*W*.004,-H*.4+nz(t*37,5)*k*H*.004));
+ backdrop({ground:g,hill:1.5,seed:9,cols:tall?[['broken',.12,.8,.6,.4]]:[['column',.93,1.15,.55,.5]]},(.5-z)*.9);
+ const h=tall?W*1.2:H*1.02,s=h/887,br=sin(d*2.2)*1.6,arr=1-out(d,0,.26),x=tall?W*.62:W*.485,y=tall?H*1.03-h*.5:H*.505;
+ const to=M(T(-9*k2,br),R(-1.0*k2+arr*2,540,860)),gun=M(T(-34*k,br-3*k),R(-1.9*k+arr*9,520,360)),hd=M(to,T(-7*k2,0),R(-1.4*k2+arr*-3,600,300));
+ pic('aim',M(T(x,y),K(s,s),T(-(tall?880:887),-443)),{pose:{low:I,torso:to,head:hd,gun,fore:M(gun,R(1.5*k,820,420)),up:M(to,R(1.2*k,410,360)),off2:gun,off1:M(to,R(-1*k,900,560))},warp:wind(d,760,887,4)});
+ const mz=[x+(1562-(tall?880:887)-34*k)*s,y+(336-443-20*k)*s],dd=t-S3;boom('flash',mz[0]+h*.03,mz[1],h*(tall?2.1:.95),dd,1.3,.10);for(let i=0;i<3;i++)puff(mz[0]+h*(.05+.10*i),mz[1]-h*.01*i,h*(.24-.04*i),dd-.02*i,.7,i*2.3+1,{haze:.25});casing(x+(960-887)*s,y+(310-443)*s,dd,s*3.4,2);
+},
+fight(t){const d=t-CUT.fight,tall=H>W,L=CUT.end-CUT.fight,z=d/L;let j=0,k=0,k2=0;SH.forEach((s,i)=>{k+=kick(t,s,.022,.08);k2+=kick(t-.035,s,.05,.14);j+=kick(t,s+.03,.02,.10)*(i==2?2.6:1)});
+ const U=tall?W*1.16:H,g=tall?H*.78:H*.90,cz=1+.05*z+.02*k;cam=M(T(W*.5,g*.7),K(cz,cz),R(nz(t*26,2)*j*.35),T(-W*.5+nz(t*34,3)*j*U*.006,-g*.7+nz(t*31,7)*j*U*.006));
+ backdrop({ground:g*.86,hill:1.0,seed:4,cols:tall?[['column',.90,.62,.5,.2],['broken',.60,.5,.5,.3]]:[['broken',.50,.62,.42,.3],['column',.635,.80,.44,.2],['column',.92,.66,.55,.1]]},(.5-z)*.7);
+ const h=tall?U*.86:H*.90,s=h/1201,x=tall?W*.245:W*.235,y=g*1.045,br=sin(d*2.4)*1.2,mzl=[x+(796-360-24*k)*s,y+(217-1150-14*k)*s];
+ const tf=t-OFF,F=(tf-2.5)*24,u=tf-2.5,e1=sm(u,0,2.5),e2=sm(u,.4,1.8),f=(tall?W*.92:H*8/9)/Math.tan((tall?42:41)*PI/360);
+ const cm=bot&&bot.camera([mix(-3.5,-3.05,e1),mix(1.75,1.25,e1),mix(1.12,.92,e1)],[.05,mix(-2.05,-1.75,e2),mix(1.10,1.22,e2)],1.5-2.5*e1,f,tall?W*mix(.02,.40,sm(t,3.95,5.05)):W*.36,tall?H*.60:H*.5);if(!cm)return;const hz=[0,.06,.10],at3=bot.J.hits.map(p=>cm.to(p));
+ for(const i of [2,1,0])for(const n of ['chest','ftL','ftR','faR','head']){if(tf<bot.J.hit_t[i]&&n!='chest')continue;const p=bot.part('fight',F,i,bot.J.parts.indexOf(n)).p;under(cm,p,n=='chest'?1.05:.40,.10+hz[i])}
+ const blast=(front)=>SH.forEach((q,i)=>{const D=t-q-.02,[X,Y,z]=at3[i],n=i?14:6;for(let a=0;a<n;a++)if((a%5<2)==front)puff(X+z*(i?.95:.4)*(h1(a+i*5)-.5),Y+z*(i?.8:.35)*(h1(a+i*5+30)-.5),z*(i?.62:.34)*(.6+.7*h1(a+60)),D-.018*(a%6),i==2?1.4:i?1.1:.75,a*3.1+i*11,{haze:.10+hz[i]})});
+ blast(false);bots(cm,[2,1,0].map(i=>({clip:'fight',f:F,r:i,haze:hz[i]})),{hatch:tall?.5:.44,lw:.55});blast(true);
+ SH.forEach((q,i)=>{const D0=t-q,D=D0-.02,[X,Y,z]=at3[i];if(i)boom('boom',X,Y,z*(i==2?3.0:2.5),D,i+.4,.14);else boom('flash',X,Y,z*1.1,D,2.2,.09);if(D0>=0&&D0<.055){const a=Math.atan2(Y-mzl[1],X-mzl[0]),len=hypot(X-mzl[0],Y-mzl[1]);pic('casing',M(T(mzl[0],mzl[1]),R(a*180/PI),K(len*(.5+.5*cl(D0/.03))/80,U*.005/30),T(0,-15)),{gam:3})}});
+ const to=M(T(-7*k2,br),R(-1.2*k2,320,520)),gun=M(T(-24*k,br-2*k),R(-2.4*k,300,240));
+ pic('shadow',at('shadow',x+20*s,y-14*s,h*.12,0,1,1.05),{haze:.1});
+ pic('fire',M(T(x,y),K(s,s),T(-360,-1150)),{pose:{torso:to,head:M(to,T(-5*k2,0),R(-1.6*k2,340,200)),gun,fore:gun,up:M(to,R(1.5*k,250,250)),off:gun},warp:wind(t,520,1000,8,1.1)});
+ SH.forEach((q,i)=>{const D=t-q;boom('flash',mzl[0]+h*.02,mzl[1],h*.36,D,i+.7,.09);puff(mzl[0]+h*.05,mzl[1],h*.11,D-.02,.55,i*5.3+2,{haze:.3});casing(x+(500-360)*s,y+(215-1150)*s,D,s*1.7,i+3)});
+ // the last blast's smoke rolls over the picture and hides the cut
+ const v=inn(t,CUT.end-.42,CUT.end,2);if(v>0)veil(v,0)},
+end(t){const d=t-CUT.end,tall=H>W,e=out(d,0,2.1,3),z=mix(1.12,1,e),g=H*(tall?.90:.955);cam=M(T(W*.5,H*.5),K(z,z),T(-W*.5+nz(t*.8)*W*.0015,-H*.5+nz(t*.7,4)*H*.0015));
+ backdrop({ground:g*.90,hill:1.1,seed:7,cols:tall?[['broken',.90,.62,.52,.2]]:[['broken',.055,.62,.48,.2],['column',.95,.74,.55,.1]]},(.5-cl(d/2.2))*.6);
+ const h=tall?min(H*.68,W*1.62):H*.98,s=h/1498,x=tall?W*.50:W*.265,y=g+h*.012,br=sin(d*2.0),nod=out(d,.25,1.1),to=M(T(0,-br*2.6)),hd=M(to,R(3.2*(1-nod)+br*.35,437,250),T(0,7*(1-nod))),gun=M(to,R(-1.6*(1-nod)+br*.3,420,420));
+ pic('shadow',at('shadow',x+20*s,y-32*s,h*.12,0,1,.9),{haze:.05});
+ pic('final',M(T(x,y),K(s,s),T(-450,-1450)),{pose:{torso:to,head:hd,gun,armA:to,armB:gun,armC:gun},warp:wind(t,640,1260,9,.9)});
+ for(let i=0;i<4;i++)puff(W*(.1+.27*i),g*(.98+.02*(i%2)),H*.20,d+.25,2.2,i*4.1+3,{haze:.45});
+ if(d<.75)veil(1-inn(d,.02,.75,1.4),d)}};
+function veil(v,d){const c=cam;cam=I;const n=15,m=max(W,H);for(let i=0;i<n;i++){const a=i/n*PI*2*2.4,r=(i/n)*.62,x=W*(.5+cos(a)*r*(1+d*.8)),y=H*(.55+sin(a)*r*(1+d*.5))-d*H*.25,k='puff'+i%4;pic(k,at(k,x,y,m*(.55+.15*h1(i))*mix(.25,1,v)*(1+d*.35),i*47+d*24+v*12,i%2?1:-1),{al:sm(v,.04+.25*h1(i+3),.45+.4*h1(i+3)),haze:.30})}cam=c}
+let pr=0;
+return{END,T_TITLE,CUT,gl,early,all,draw(t){W=cv.width;H=cv.height;t=max(0,t);gl.viewport(0,0,W,H);gl.clearColor(.953,.949,.937,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform2f(u.S,W,H);cam=I;const k=Object.keys(CUT).filter(k=>CUT[k]<=t).pop();shots[k](t)}}};
+})();
+const AI_V = '?v=90', AI_T = {title: 6.45, out: 8.4, still: 2, wait: 3500};
 let AI = null;
-
-/* seeded randomness: same seed -> same jitter, so lines only change on a boil tick */
-function aiRng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-/* a hand-drawn line: two slightly different passes with a bowed middle */
-function aiLine(x, rnd, x1, y1, x2, y2, j = 1.4, passes = 2){
-  const len = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / len, ny = (x2 - x1) / len;
-  for(let p = 0; p < passes; p++){
-    const o = () => (rnd() - .5) * 2 * j, bow = (rnd() - .5) * Math.min(len * .04, j * 2.2);
-    const ax = x1 + o(), ay = y1 + o(), bx = x2 + o(), by = y2 + o();
-    x.moveTo(ax, ay); x.quadraticCurveTo((ax + bx) / 2 + nx * bow, (ay + by) / 2 + ny * bow, bx, by);
-  }
+const aiEase = (t, a, b) => { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return 1 - Math.pow(1 - t, 3); };
+/* the wordmark, t seconds after it starts: letters rise into place, a line is drawn under them, then the words */
+function aiTitle(t){
+  const c = AI.title, W = window.innerWidth, H = window.innerHeight, d = AI.dpr, tall = H > W, T = 'ATLAS';
+  if(c.width !== Math.round(W * d) || c.height !== Math.round(H * d)){ c.width = Math.round(W * d); c.height = Math.round(H * d); }
+  const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H);
+  if(t <= 0) return;
+  const left = W * .295 + H * .25,                      // where his rifle ends on a wide screen
+    fs = tall ? Math.min(W * .215, H * .10) : Math.min(H * .215, W * .125, (W * .97 - left) / 3.45), cx = tall ? W / 2 : Math.max(W * .70, (left + W * .97) / 2), y = tall ? H * .175 : H * .45;
+  x.font = `700 ${fs}px "Space Grotesk", system-ui, sans-serif`; x.textBaseline = 'alphabetic'; x.fillStyle = '#1c1b19';
+  const g = fs * .07, w = [...T].map(l => x.measureText(l).width), full = w.reduce((a, b) => a + b) + g * 4, x0 = cx - full / 2;
+  let p = x0;
+  [...T].forEach((l, i) => {
+    const f = aiEase(t, i * .07, i * .07 + .38);
+    if(f > 0){ x.save(); x.beginPath(); x.rect(p - fs * .1, y - fs * .95, w[i] + fs * .2, fs * 1.02); x.clip(); x.fillText(l, p, y + fs * (1 - f) * .95); x.restore(); }
+    p += w[i] + g;
+  });
+  x.fillRect(x0, y + fs * .16, full * aiEase(t, .42, .95), Math.max(1.5, fs * .022));
+  const a = aiEase(t, .62, 1.05); x.globalAlpha = a; x.font = `500 ${Math.max(12, fs * .185)}px "Space Grotesk", system-ui, sans-serif`; x.fillStyle = '#4a4843';
+  x.fillText('Your life, organized', x0, y + fs * .16 + Math.max(17, fs * .27) + fs * .04 * (1 - a)); x.globalAlpha = 1;
 }
-function aiPoly(x, rnd, pts, j){ for(let i = 0; i < pts.length; i++){ const a = pts[i], b = pts[(i + 1) % pts.length]; aiLine(x, rnd, a[0], a[1], b[0], b[1], j); } }
-function aiCircle(x, rnd, cx, cy, r, j = 1.2, turns = 1.15){
-  const st = rnd() * 6.28, n = Math.max(10, Math.round(r * .8));
-  for(let p = 0; p < 2; p++){
-    const rr = r + (rnd() - .5) * j * 2, s2 = st + (rnd() - .5) * .4;
-    for(let i = 0; i <= n * turns; i++){
-      const a = s2 + i / n * 6.2832, k = rr + Math.sin(i * 1.7 + p) * j * .6;
-      i ? x.lineTo(cx + Math.cos(a) * k, cy + Math.sin(a) * k) : x.moveTo(cx + Math.cos(a) * k, cy + Math.sin(a) * k);
-    }
-  }
-}
-/* engraving-style hatch inside a polygon */
-function aiHatch(x, rnd, pts, gap, ang, j = .8){
-  x.save(); x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.clip();
-  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-  const R = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2 + 4, c = Math.cos(ang), s = Math.sin(ang);
-  x.beginPath();
-  for(let d = -R; d <= R; d += gap){ const ox = cx - s * d, oy = cy + c * d; aiLine(x, rnd, ox - c * R, oy - s * R, ox + c * R, oy + s * R, j, 1); }
-  x.stroke(); x.restore();
-}
-
-/* ---------- composition: one landscape and one portrait stage ----------
-   Atlas stands full-length on flat ground; the robots walk in along the same ground, built to his
-   size so the line of fire (level, from the suppressor) meets them at the visor. */
-function aiLayout(W, H){
-  const land = W / H >= .95;
-  const L = land ? {sw: 1600, sh: 1000, F: 640, fx: 110, fy: 230, ts: [290, 610, 930], title: [1190, 170, 128]}
-                 : {sw: 800, sh: 1600, F: 480, fx: 0, fy: 560, ts: [175, 350, 525], title: [330, 1400, 100]};
-  L.rot = 0;
-  L.k = L.F / AI_IMG.h;
-  L.scale = Math.min(W / L.sw, H / L.sh); L.ox = (W - L.sw * L.scale) / 2; L.oy = (H - L.sh * L.scale) / 2;
-  L.piv = [L.fx + AI_IMG.pivot[0] * L.k, L.fy + AI_IMG.pivot[1] * L.k];
-  L.toStage = (ix, iy, rot = L.rot, dx = 0, dy = 0) => {
-    const a = rot * Math.PI / 180, lx = (ix - AI_IMG.pivot[0]) * L.k, ly = (iy - AI_IMG.pivot[1]) * L.k;
-    return [L.piv[0] + lx * Math.cos(a) - ly * Math.sin(a) + dx, L.piv[1] + lx * Math.sin(a) + ly * Math.cos(a) + dy];
-  };
-  L.M = L.toStage(...AI_IMG.muzzle);
-  L.d = [1, 0];                                                               // level line of fire
-  const feetY = L.fy + AI_IMG.feet * L.k;                                     // where his sandals meet the ground
-  L.chest = feetY - L.M[1];                                                   // robots: feet on the ground, visor on the line of fire
-  L.hr = L.chest / .86;
-  L.at = t => [L.M[0] + L.d[0] * t, L.M[1] + L.d[1] * t];                     // a point on the line of fire
-  L.feet = t => { const p = L.at(t); return [p[0], p[1] + L.chest]; };
-  L.groundY = () => feetY;
-  return L;
-}
-
-/* ---------- the robots: armoured walkers drawn like the engraving, paper-filled so parts overlap ---------- */
-function aiRobot(x, rnd, R, phase, kind, s){
-  const P = (px, py) => [R[0] + px * s, R[1] + py * s], lw = x.lineWidth;
-  const part = (pts, gap, ang, cross) => {
-    x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath();
-    x.fillStyle = AI_PAPER; x.fill();
-    if(gap){ const g = gap * s * Math.min(1, Math.sqrt(260 / s)); x.lineWidth = lw * .42; aiHatch(x, rnd, pts, g, ang, .4); if(cross) aiHatch(x, rnd, pts, g * 1.3, ang + 1.2, .4); x.lineWidth = lw; }
-    x.beginPath(); aiPoly(x, rnd, pts, .9); x.stroke();
-  };
-  const tube = (a, b, w, gap) => {   // a limb segment as a shaded quad
-    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * w * s / 2, ny = dx / l * w * s / 2;
-    part([[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]], gap, Math.atan2(dy, dx) + 1.3);
-  };
-  const joint = (c, r) => { x.beginPath(); x.arc(c[0], c[1], r * s, 0, 6.29); x.fillStyle = AI_PAPER; x.fill(); x.beginPath(); aiCircle(x, rnd, c[0], c[1], r * s, .6); x.stroke(); };
-  const sw = Math.sin(phase), bob = Math.abs(Math.cos(phase)) * .015, wide = kind === 1 ? 1.12 : 1;
-  const leg = (side, k, near) => {
-    const hip = P(side * .1, -.47 + bob), knee = P(side * .1 + k * .1, -.25 - Math.max(0, k) * .03), foot = P(side * .1 + k * .16, -.03 - Math.max(0, k) * .04);
-    tube(hip, knee, .1, near ? 0 : .025); joint(knee, .042); tube(knee, foot, .085, near ? 0 : .025);
-    part([[foot[0] - .09 * s, foot[1] + .03 * s], [foot[0] + .07 * s, foot[1] + .03 * s], [foot[0] + .05 * s, foot[1] - .02 * s], [foot[0] - .05 * s, foot[1] - .03 * s]], .02, .4);
-  };
-  // far side first
-  const shF = P(.2 * wide, -.78 + bob), elF = P(.27 * wide, -.62 - sw * .03 + bob), haF = P(.24 * wide, -.46 - sw * .06 + bob);
-  tube(shF, elF, .08, .02); tube(elF, haF, .07, .02);
-  leg(1, -sw, false);
-  // pelvis + torso
-  part([P(-.13, -.5 + bob), P(.13, -.5 + bob), P(.1, -.41 + bob), P(-.1, -.41 + bob)], .022, 1.1);
-  const T = [P(-.21 * wide, -.86 + bob), P(.21 * wide, -.86 + bob), P(.17 * wide, -.5 + bob), P(-.17 * wide, -.5 + bob)];
-  part(T, 0);
-  x.lineWidth = lw * .42;
-  aiHatch(x, rnd, [P(.03, -.86 + bob), T[1], T[2], P(.03, -.5 + bob)], .02 * s, -1.05, .4);
-  aiHatch(x, rnd, [P(.1, -.86 + bob), T[1], T[2], P(.09, -.5 + bob)], .028 * s, .45, .4);
-  x.lineWidth = lw * .7; x.beginPath();
-  aiLine(x, rnd, ...P(-.19 * wide, -.62 + bob), ...P(.19 * wide, -.62 + bob), .6, 1);                  // belt seam
-  for(let i = 0; i < 3; i++) aiLine(x, rnd, ...P(-.15, -.8 + i * .035 + bob), ...P(-.05, -.8 + i * .035 + bob), .4, 1);   // vents
-  x.stroke();
-  [[-.17, -.83], [.17, -.83], [-.15, -.55], [.15, -.55]].forEach(([u, v]) => { const c = P(u * wide, v + bob); x.beginPath(); x.arc(c[0], c[1], .009 * s, 0, 6.29); x.fillStyle = AI_INK; x.fill(); });
-  x.lineWidth = lw;
-  const core = P(-.06, -.7 + bob); joint(core, .045); x.beginPath(); x.arc(core[0], core[1], .02 * s, 0, 6.29); x.fillStyle = AI_INK; x.fill();
-  // near leg in front of the torso
-  leg(-1, sw, true);
-  // head: helmet with a dark visor band and a lit slit
-  const hb = -.86 + bob;
-  if(kind === 2){ const c = P(0, hb - .1); x.beginPath(); x.arc(c[0], c[1], .12 * s, Math.PI, 0); x.lineTo(c[0] + .12 * s, c[1] + .07 * s); x.lineTo(c[0] - .12 * s, c[1] + .07 * s); x.closePath(); x.fillStyle = AI_PAPER; x.fill(); x.beginPath(); aiCircle(x, rnd, c[0], c[1], .12 * s, .7, .55); x.stroke(); }
-  else part([P(-.12, hb - .2), P(.11, hb - .2), P(.13, hb - .02), P(-.13, hb - .02)], .025, -1.1);
-  part([P(-.14, hb - .12), P(.06, hb - .12), P(.06, hb - .07), P(-.14, hb - .07)], 0);
-  x.beginPath(); const v0 = P(-.14, hb - .12); x.rect(v0[0], v0[1], .2 * s, .05 * s); x.fillStyle = AI_INK; x.fill();
-  x.beginPath(); const e0 = P(-.12, hb - .1); x.rect(e0[0], e0[1], .07 * s, .012 * s); x.fillStyle = AI_PAPER; x.fill();
-  x.beginPath(); aiLine(x, rnd, ...P(.06, hb - .2), ...P(.1, hb - .32), .5, 1); x.stroke(); joint(P(.1, hb - .33), .018);
-  // near arm: shoulder plate and a forearm cannon aimed up at the hill
-  const shN = P(-.22 * wide, -.79 + bob), elN = P(-.33 * wide, -.66 + bob);
-  part([P(-.29 * wide, -.86 + bob), P(-.14 * wide, -.87 + bob), P(-.13 * wide, -.74 + bob), P(-.3 * wide, -.72 + bob)], .02, .9, true);
-  tube(shN, elN, .085, 0); joint(elN, .04);
-  const c0 = elN, c1 = P(-.62 * wide, -.78 + bob);
-  tube(c0, c1, .075, .02);
-  const dx = c1[0] - c0[0], dy = c1[1] - c0[1], l = Math.hypot(dx, dy);
-  x.beginPath(); for(const f of [.35, .7]){ const q = [c0[0] + dx * f, c0[1] + dy * f], nx = -dy / l * .045 * s, ny = dx / l * .045 * s; aiLine(x, rnd, q[0] + nx, q[1] + ny, q[0] - nx, q[1] - ny, .4, 1); } x.stroke();
-  x.beginPath(); x.arc(c1[0], c1[1], .022 * s, 0, 6.29); x.fillStyle = AI_INK; x.fill();
-  x.fillStyle = AI_INK;
-}
-/* where a robot's cannon ends, for the shot it fires back */
-function aiCannon(R, s, kind){ const wide = kind === 1 ? 1.12 : 1; return [R[0] - .62 * wide * s, R[1] - .78 * s]; }
-
-/* ---------- effects ---------- */
-function aiStar(x, rnd, cx, cy, ang, rL, rS, n, fill){
-  x.save(); x.translate(cx, cy); x.rotate(ang);
-  x.beginPath();
-  for(let i = 0; i < n * 2; i++){
-    const a = i / (n * 2) * 6.2832, fwd = Math.max(0, Math.cos(a)), r = i % 2 ? rS * (.6 + rnd() * .3) : rS + (rL - rS) * fwd ** 1.6 * (.7 + rnd() * .5);
-    x.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-  }
-  x.closePath();
-  if(fill){ x.fillStyle = fill; x.fill(); }
-  x.stroke(); x.restore();
-}
-function aiFlash(x, rnd, M, ang, k){
-  x.save(); x.lineWidth = 2.2;
-  aiStar(x, rnd, M[0], M[1], ang, 70 * k, 18 * k, 7, AI_INK);
-  aiStar(x, rnd, M[0] + Math.cos(ang) * 14 * k, M[1] + Math.sin(ang) * 14 * k, ang, 38 * k, 9 * k, 6, AI_PAPER);
-  x.beginPath();
-  for(let i = 0; i < 7; i++){ const a = ang + (rnd() - .5) * 1.6, r0 = 40 * k, r1 = (70 + rnd() * 40) * k; aiLine(x, rnd, M[0] + Math.cos(a) * r0, M[1] + Math.sin(a) * r0, M[0] + Math.cos(a) * r1, M[1] + Math.sin(a) * r1, 1, 1); }
-  x.stroke(); x.restore();
-}
-/* an engraved smoke puff: paper body, cross-hatched on its shadow side, rough outline */
-function aiPuff(x, rnd, cx, cy, r, lw){
-  x.beginPath(); x.arc(cx, cy, r, 0, 6.29); x.fillStyle = AI_PAPER; x.fill();
-  x.save(); x.beginPath(); x.arc(cx, cy, r, 0, 6.29); x.clip();
-  x.beginPath(); x.rect(cx - r * .1, cy - r * .3, r * 1.2, r * 1.4); x.clip();
-  x.lineWidth = lw * .5; const pts = [[cx - r, cy - r], [cx + r, cy - r], [cx + r, cy + r], [cx - r, cy + r]];
-  aiHatch(x, rnd, pts, Math.max(3, r * .16), -.8, .5); if(r > 14) aiHatch(x, rnd, pts, Math.max(4, r * .22), .7, .5);
-  x.restore();
-  x.lineWidth = lw; x.beginPath(); aiCircle(x, rnd, cx, cy, r, Math.max(.8, r * .05), 1.05); x.stroke();
-}
-function aiBlast(x, rnd, c, age, s){
-  const e = 1 - Math.pow(1 - Math.min(1, age / .55), 2);
-  x.save(); x.lineWidth = 2;
-  x.globalAlpha = Math.max(0, 1 - Math.max(0, age - .45) / .9);
-  const n = 6, lay = [];
-  for(let i = 0; i < n; i++){
-    const a = i / n * 6.28 + .5, rr = (14 + 30 * e) * s * (.75 + ((i * 7) % 3) * .18), d = (10 + 34 * e) * s;
-    lay.push([c[0] + Math.cos(a) * d, c[1] + Math.sin(a) * d * .8 - 40 * s * Math.min(1, age), rr]);
-  }
-  lay.push([c[0], c[1] - 30 * s * Math.min(1, age), (22 + 30 * e) * s]);
-  lay.sort((p, q) => q[2] - p[2]).forEach(([px, py, rr]) => aiPuff(x, rnd, px, py, rr, 2));
-  if(age < .16){ x.globalAlpha = 1; aiStar(x, rnd, c[0], c[1], rnd() * 6.28, (70 + 50 * e) * s, 24 * s, 10, AI_INK); x.fillStyle = AI_PAPER; x.beginPath(); x.arc(c[0], c[1], 9 * s, 0, 6.29); x.fill(); }
-  x.restore();
-}
-
-/* ---------- one frame ---------- */
 function aiFrame(t){
-  if(!AI) return;
-  const {cv, ctx: x, img, fig} = AI, dpr = AI.dpr, W = cv.width / dpr, H = cv.height / dpr, L = AI.L;
-  const boil = Math.floor(t * 12), R0 = s => aiRng(boil * 977 + s * 131);
-  x.setTransform(dpr, 0, 0, dpr, 0, 0);
-  x.fillStyle = AI_PAPER; x.fillRect(0, 0, W, H);
-  if(AI.grain){ x.globalAlpha = .55; x.fillStyle = AI.grain; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
-  // camera shake on each shot
-  let shx = 0, shy = 0;
-  AI_T.shots.forEach(s => { const a = t - s; if(a > 0 && a < .14){ const r = aiRng(boil * 31 + s * 100); shx += (r() - .5) * 9 * (1 - a / .14); shy += (r() - .5) * 9 * (1 - a / .14); } });
-  x.setTransform(dpr * L.scale, 0, 0, dpr * L.scale, dpr * (L.ox + shx), dpr * (L.oy + shy));
-  x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = AI_INK; x.fillStyle = AI_INK;
-
-  // sky: engraved horizontal strokes, densest at the top, thinning out toward the ground
-  x.lineWidth = 1; const sk = aiRng(31), skb = R0(32);
-  for(let y = 18; y < L.sh * .42; y += 8){
-    x.globalAlpha = .34 * (1 - y / (L.sh * .42)); x.beginPath();
-    let sx = -20 + sk() * 80;
-    while(sx < L.sw){ const len = 40 + sk() * 220; if(sk() > .22) aiLine(x, skb, sx, y + sk() * 2, sx + len, y + sk() * 2, .7, 1); sx += len + 8 + sk() * 40; }
-    x.stroke();
-  }
-  x.globalAlpha = 1;
-
-  // Atlas: sketched in by broad hatch strokes, then held with a tiny boil; recoil on each shot
-  const rv = Math.min(1, Math.max(0, (t - AI_T.reveal[0]) / (AI_T.reveal[1] - AI_T.reveal[0])));
-  let kick = 0, kr = 0;
-  AI_T.shots.forEach(s => { const a = t - s; if(a > 0 && a < .22){ const e = a < .05 ? a / .05 : 1 - (a - .05) / .17; kick += e * 10; kr += e * 1.6; } });
-  const raise = Math.min(1, Math.max(0, (t - 1.7) / .45)), lower = Math.min(1, Math.max(0, (t - 3.85) / .6));
-  const rot = L.rot + (1 - raise) * 2.5 + lower * 1 - kr, br = R0(1);
-  const jit = [(br() - .5) * 1.2, (br() - .5) * 1.2], bj = (br() - .5) * .2;
-  x.save();
-  x.translate(L.piv[0] - L.d[0] * kick + jit[0], L.piv[1] - L.d[1] * kick + jit[1]); x.rotate((rot + bj) * Math.PI / 180);
-  x.translate(-AI_IMG.pivot[0] * L.k, -AI_IMG.pivot[1] * L.k); x.scale(L.k, L.k);
-  if(rv < 1){
-    const m = AI.mask, mx = m.getContext('2d'), n = AI.strokes.length, upto = rv * n;
-    mx.globalCompositeOperation = 'source-over'; mx.clearRect(0, 0, m.width, m.height);
-    mx.lineCap = 'round'; mx.strokeStyle = '#000';
-    for(let i = 0; i < Math.ceil(upto); i++){ const s = AI.strokes[i], f = Math.min(1, upto - i); mx.lineWidth = s.w; mx.beginPath(); mx.moveTo(s.x1, s.y1); mx.lineTo(s.x1 + (s.x2 - s.x1) * f, s.y1 + (s.y2 - s.y1) * f); mx.stroke(); }
-    mx.globalCompositeOperation = 'source-in'; mx.drawImage(fig, 0, 0);
-    x.drawImage(m, 0, 0, AI_IMG.w, AI_IMG.h);
-  } else x.drawImage(fig, 0, 0, AI_IMG.w, AI_IMG.h);
-  x.restore();
-  const Mnow = L.toStage(...AI_IMG.muzzle, rot, -L.d[0] * kick, -L.d[1] * kick), ang = (AI_IMG.axis + rot) * Math.PI / 180;
-
-  // the ground he stands on: paper fill below the line, engraved contour hatching, grass along it
-  const gx0 = -60, gx1 = L.sw + 60, crest = [[gx0, L.groundY(gx0)], [gx1, L.groundY(gx1)]];
-  const hillDraw = Math.min(1, Math.max(0, (t - .25) / .8));
-  x.save();
-  x.beginPath(); for(let sx = gx0; sx <= gx1; sx += 20) x.lineTo(sx, L.groundY(sx)); x.lineTo(gx1, L.sh + 400); x.lineTo(gx0, L.sh + 400); x.closePath();
-  x.fillStyle = AI_PAPER; x.fill();
-  x.clip();
-  if(AI.grain){ x.globalAlpha = .55; x.fillStyle = AI.grain; x.fillRect(gx0, 0, gx1 - gx0, L.sh + 400); x.globalAlpha = 1; }
-  const hs = aiRng(7), hb = R0(7), span = gx1 - gx0, reveal = gx0 + span * hillDraw;
-  x.lineWidth = 1.05;
-  for(let i = 1; i < 34; i++){
-    const off = 3 + i * 3.2 + i * i * .42;
-    x.globalAlpha = Math.max(.12, 1 - off / 620); x.beginPath();
-    let sx = gx0 + hs() * 40;
-    while(sx < reveal){
-      const len = 70 + hs() * 160, ex = Math.min(sx + len, reveal);
-      if(hs() > .12 - i * .004){ const mx = (sx + ex) / 2; aiLine(x, hb, sx, L.groundY(sx) + off, mx, L.groundY(mx) + off, .9, 1); aiLine(x, hb, mx, L.groundY(mx) + off, ex, L.groundY(ex) + off, .9, 1); }
-      sx += len + 6 + hs() * (10 + i * 2);
-    }
-    x.stroke();
-  }
-  x.globalAlpha = 1;
-  x.lineWidth = .8; x.globalAlpha = .8; x.beginPath();
-  for(let sx = gx0; sx < reveal; sx += 6 + hs() * 5){ const y = L.groundY(sx) + 2, l = 8 + hs() * 22; aiLine(x, hb, sx, y, sx - l * .35, y + l, .5, 1); }
-  x.stroke(); x.globalAlpha = 1;
-  x.restore();
-  x.lineWidth = 2.6; x.beginPath();
-  const cx1 = gx0 + span * hillDraw, cr = R0(8);
-  for(let sx = gx0; sx < cx1; sx += 90){ const ex = Math.min(sx + 90, cx1); aiLine(x, cr, sx, L.groundY(sx), ex, L.groundY(ex), 1.2, 2); }
-  x.stroke();
-  // tufts of grass along the crest
-  x.lineWidth = 1.2; x.beginPath();
-  const gr = aiRng(99);
-  for(let i = 0; i < 26; i++){ const sx = gx0 + gr() * span; if(sx > cx1) continue; const y = L.groundY(sx), b = R0(200 + i); for(let k = -1; k <= 1; k++) aiLine(x, b, sx + k * 3, y + 1, sx + k * 6 + (b() - .5) * 4, y - 9 - b() * 8, .6, 1); }
-  x.stroke();
-
-  // robots: climb toward Atlas until the shot lands
-  // each walks in from beyond the right edge and reaches its mark exactly when Atlas fires at it
-  const tOff = (L.sw + L.hr * .5 - L.M[0]) / L.d[0], robotAt = (i, tt) => {
-    const st = AI_T.shots[i], sp = (tOff - L.ts[i]) / (st - AI_T.enter);
-    return L.ts[i] + Math.max(0, st - tt) * sp;
-  };
-  AI_T.shots.forEach((st, i) => {
-    const tAt = L.ts[i], pos = robotAt(i, t);
-    if(t < AI_T.enter) return;
-    const age = t - st, s = L.hr * (i === 1 ? 1.04 : 1);
-    if(age < 0){
-      const R = L.feet(pos), phase = (pos / (L.hr * .2));
-      x.lineWidth = 2.3; aiRobot(x, R0(300 + i), R, phase, i, s);
-    } else {
-      const c = L.at(tAt);
-      if(age < 1.6) aiBlast(x, R0(400 + i), c, age, Math.min(L.F / 300, s / 150));
-      const sd = Math.min(s, 330);
-      AI.debris[i].forEach(d => {
-        let px = c[0] + d.vx * age, py = c[1] + d.vy * age + 700 * age * age, a = d.va * age;
-        const gy = L.groundY(px) - 3;
-        if(py > gy){ py = gy; a = d.va * .3; }
-        x.save(); x.globalAlpha = Math.max(0, 1 - Math.max(0, age - 1.6) / .5); x.translate(px, py); x.rotate(a); x.lineWidth = 1.8;
-        x.beginPath(); const r = R0(500 + i * 20 + d.id);
-        if(d.kind === 'gear'){ aiCircle(x, r, 0, 0, d.r * sd, 1); for(let k = 0; k < 8; k++){ const q = k / 8 * 6.28; aiLine(x, r, Math.cos(q) * d.r * sd, Math.sin(q) * d.r * sd, Math.cos(q) * d.r * sd * 1.35, Math.sin(q) * d.r * sd * 1.35, .5, 1); } }
-        else aiPoly(x, r, [[-d.w * sd / 2, -d.h * sd / 2], [d.w * sd / 2, -d.h * sd / 2], [d.w * sd / 2, d.h * sd / 2], [-d.w * sd / 2, d.h * sd / 2]], 1);
-        x.stroke(); x.restore();
-      });
-    }
-  });
-
-  // the robots fire first: one bolt over his shoulder, one into the crest beside him
-  [[1, 1.82, L.toStage(600, 10), false], [2, 2.02, [L.piv[0] + L.F * .42, L.groundY(L.piv[0] + L.F * .42)], true]].forEach(([i, ft, tg, hit]) => {
-    const a = t - ft; if(a < 0 || a > .8 || t >= AI_T.shots[i]) return;
-    const s = L.hr * (i === 1 ? 1.04 : 1), C = aiCannon(L.feet(robotAt(i, ft)), s, i);
-    const dx = tg[0] - C[0], dy = tg[1] - C[1], fl = .2;
-    if(a < fl + .08){
-      const h = Math.min(1, a / fl), tl = Math.max(0, h - 150 / Math.hypot(dx, dy));
-      x.lineWidth = 2.2; x.beginPath();
-      const l = Math.hypot(dx, dy), nx = -dy / l * 3, ny = dx / l * 3;
-      for(const k of [-1, 1]) aiLine(x, R0(800 + i), C[0] + dx * tl + nx * k, C[1] + dy * tl + ny * k, C[0] + dx * h + nx * k, C[1] + dy * h + ny * k, .8, 1);
-      x.stroke();
-    }
-    if(a < .07){ x.lineWidth = 1.6; aiStar(x, R0(810 + i), C[0], C[1], Math.atan2(dy, dx), 26, 7, 6, AI_INK); }
-    if(hit && a > fl && a < fl + .6) aiBlast(x, R0(820 + i), tg, a - fl, .45);
-  });
-
-  // shots: tracer, muzzle flash, smoke, a spent case flying out
-  AI_T.shots.forEach((st, i) => {
-    const a = t - st; if(a < 0) return;
-    const target = L.at(L.ts[i]);
-    if(a < .1){
-      x.lineWidth = 3.4; x.beginPath(); aiLine(x, R0(600 + i), Mnow[0] + L.d[0] * 60, Mnow[1] + L.d[1] * 60, target[0], target[1], 1.5, 1); x.stroke();
-      x.lineWidth = 1.2; x.beginPath();
-      for(let k = -1; k <= 1; k += 2) aiLine(x, R0(610 + i), Mnow[0] + L.d[0] * 80 - L.d[1] * 9 * k, Mnow[1] + L.d[1] * 80 + L.d[0] * 9 * k, target[0] - L.d[0] * 40 - L.d[1] * 9 * k, target[1] - L.d[1] * 40 + L.d[0] * 9 * k, 1, 1);
-      x.stroke();
-    }
-    if(a < .09) aiFlash(x, R0(620 + i), Mnow, ang, L.F / 800);
-    if(a < 1.3){
-      x.save(); x.globalAlpha = Math.max(0, .85 - a * .65); x.lineWidth = 1.4;
-      for(let k = 2; k >= 0; k--){ const p = Math.min(1, a / 1.2), rr = (7 + 20 * p + k * 5) * L.F / 800, px = Mnow[0] + L.d[0] * (26 + k * 14) * L.F / 800 + 10 * p, py = Mnow[1] - (18 + 60 * p + k * 16) * L.F / 800;
-        aiPuff(x, R0(640 + i * 3 + k), px, py, rr, 1.3); }
-      x.restore();
-      const port = L.toStage(...AI_IMG.port, rot), cx = port[0] + 160 * a, cy = port[1] - 320 * a + 900 * a * a;
-      if(a < .7){ x.save(); x.translate(cx, cy); x.rotate(a * 18); x.lineWidth = 1.6; x.beginPath(); aiPoly(x, R0(660 + i), [[-6, -2.5], [6, -2.5], [6, 2.5], [-6, 2.5]], .5); x.stroke(); x.restore(); }
-    }
-  });
-
-  // wordmark, drawn left to right, then the tagline
-  const tt = t - AI_T.title;
-  if(tt > 0){
-    const [tx, ty, fs] = L.title, letters = 'ATLAS';
-    x.save(); x.font = `700 ${fs}px "Space Grotesk", system-ui, sans-serif`; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
-    const full = x.measureText(letters).width + fs * .12 * 4, sx = tx - full / 2;
-    const cf = Math.min(1, tt / .35), bw = full + fs * .7, bh = fs * 1.9, bx = tx - bw / 2, by = ty - fs * 1.05;
-    x.globalAlpha = cf; x.fillStyle = AI_PAPER; x.fillRect(bx, by, bw, bh);
-    x.lineWidth = 2; x.beginPath(); aiPoly(x, R0(710), [[bx, by], [bx + bw, by], [bx + bw, by + bh], [bx, by + bh]], 1.2);
-    x.stroke(); x.lineWidth = 1; x.beginPath(); const g2 = fs * .09;
-    aiPoly(x, R0(711), [[bx + g2, by + g2], [bx + bw - g2, by + g2], [bx + bw - g2, by + bh - g2], [bx + g2, by + bh - g2]], .8); x.stroke();
-    x.globalAlpha = 1;
-    let px = sx;
-    for(let i = 0; i < letters.length; i++){
-      const w = x.measureText(letters[i]).width, f = Math.min(1, Math.max(0, (tt - i * .09) / .16));
-      if(f > 0){ x.save(); x.beginPath(); x.rect(px - 4, ty - fs, (w + 8) * f, fs * 1.3); x.clip(); x.fillStyle = AI_INK; x.fillText(letters[i], px, ty); x.restore(); }
-      px += w + fs * .12;
-    }
-    const uf = Math.min(1, Math.max(0, (tt - .45) / .4));
-    if(uf > 0){ x.lineWidth = 2.4; x.beginPath(); aiLine(x, R0(700), sx, ty + fs * .2, sx + full * uf, ty + fs * .2 + 2, 1.4, 2); x.stroke(); }
-    const ga = Math.min(1, Math.max(0, (tt - .7) / .4));
-    if(ga > 0){ x.globalAlpha = ga; x.font = `500 ${Math.round(fs * .2)}px "Space Grotesk", system-ui, sans-serif`; x.fillStyle = '#5c5953'; x.textAlign = 'center'; x.fillText('Your life, organized', tx, ty + fs * .56); }
-    x.restore();
-  }
-  // edges of the page darken a touch, like an old print
-  x.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if(AI.vig){ x.fillStyle = AI.vig; x.fillRect(0, 0, W, H); }
-}
-
-/* ---------- lifecycle ---------- */
-function aiPrepare(img){
-  // hero with its lower edge faded (as on the hub), at native size
-  const fig = document.createElement('canvas'); fig.width = AI_IMG.w; fig.height = AI_IMG.h;
-  const f = fig.getContext('2d'); f.drawImage(img, 0, 0, AI_IMG.w, AI_IMG.h);
-  f.globalCompositeOperation = 'destination-in';
-  const g = f.createLinearGradient(0, AI_IMG.h * .8, 0, AI_IMG.h); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
-  f.fillStyle = g; f.fillRect(0, 0, AI_IMG.w, AI_IMG.h);
-  // broad diagonal "pencil" strokes that sketch him in, top to bottom
-  const strokes = [], r = aiRng(4242);
-  for(let y = -300; y < AI_IMG.h + 200; y += 34) strokes.push({x1: -60 + r() * 60, y1: y + r() * 20, x2: AI_IMG.w + 60, y2: y + AI_IMG.w * .42 + r() * 40, w: 58 + r() * 26});
-  const mask = document.createElement('canvas'); mask.width = AI_IMG.w; mask.height = AI_IMG.h;
-  // paper grain
-  const gc = document.createElement('canvas'); gc.width = gc.height = 160;
-  const gx = gc.getContext('2d'), im = gx.createImageData(160, 160), gr = aiRng(77);
-  for(let i = 0; i < im.data.length; i += 4){ const v = 150 + gr() * 80; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = gr() < .5 ? 10 : 0; }
-  gx.putImageData(im, 0, 0);
-  return {fig, strokes, mask, grainSrc: gc};
-}
-function aiDebris(){
-  const r = aiRng(9);
-  return [0, 1, 2].map(() => Array.from({length: 9}, (_, id) => {
-    const kind = id < 2 ? 'gear' : 'plate', a = -Math.PI / 2 + (r() - .5) * 2.6, v = 260 + r() * 380;
-    return {id, kind, r: .05 + r() * .03, w: .06 + r() * .12, h: .04 + r() * .08, vx: Math.cos(a) * v, vy: Math.sin(a) * v, va: (r() - .5) * 18};
-  }));
+  if(!AI || !AI.film) return;
+  const W = Math.round(window.innerWidth * AI.dpr), H = Math.round(window.innerHeight * AI.dpr), c = AI.cv;
+  if(c.width !== W || c.height !== H){ c.width = W; c.height = H; }
+  AI.film.draw(Math.min(t, 60)); aiTitle(t - AI_T.title);
 }
 function atlasIntro(){
   if(AI) return;
   const wrap = document.createElement('div');
-  wrap.id = 'atlasIntro'; wrap.setAttribute('role', 'img'); wrap.setAttribute('aria-label', 'Intro: Atlas holds the hill against a line of robots');
-  wrap.innerHTML = `<canvas></canvas><button type="button" class="ai-skip">Skip</button>`;
+  wrap.id = 'atlasIntro'; wrap.setAttribute('role', 'img'); wrap.setAttribute('aria-label', 'Intro: Atlas holds the line against a group of robots');
+  wrap.innerHTML = '<canvas></canvas><canvas></canvas><button type="button" class="ai-skip">Skip</button>';
   document.body.appendChild(wrap);
-  const cv = wrap.querySelector('canvas'), img = new Image();
-  AI = {wrap, cv, ctx: cv.getContext('2d'), img, t0: 0, raf: 0, debris: aiDebris(), dpr: Math.min(2, window.devicePixelRatio || 1)};
-  const size = () => {
-    if(!AI) return;
-    const W = window.innerWidth, H = window.innerHeight;
-    cv.width = Math.round(W * AI.dpr); cv.height = Math.round(H * AI.dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px';
-    AI.L = aiLayout(W, H);
-    if(AI.grainSrc){ AI.grain = AI.ctx.createPattern(AI.grainSrc, 'repeat'); const v = AI.ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.hypot(W, H) * .62); v.addColorStop(0, 'rgba(60,50,40,0)'); v.addColorStop(1, 'rgba(60,50,40,.10)'); AI.vig = v; }
-  };
-  AI.size = size;
-  window.addEventListener('resize', size);
+  const [cv, title] = wrap.querySelectorAll('canvas'), me = AI = {wrap, cv, title, dpr: Math.min(2, window.devicePixelRatio || 1), film: null, raf: 0, t0: 0};
   const finish = fast => {
-    if(!AI || AI.closing) return;
-    AI.closing = true;
+    if(AI !== me || me.closing) return;
+    me.closing = true; clearTimeout(me.wait); window.removeEventListener('keydown', me.key);
     wrap.style.transition = `opacity ${fast ? .25 : .6}s ease`; wrap.style.opacity = '0';
-    setTimeout(() => { cancelAnimationFrame(AI && AI.raf); window.removeEventListener('resize', size); wrap.remove(); AI = null; }, fast ? 260 : 620);
+    setTimeout(() => {
+      cancelAnimationFrame(me.raf); wrap.remove(); AI = null;
+      const x = me.film && me.film.gl.getExtension('WEBGL_lose_context'); if(x) x.loseContext();      // gives the pictures' memory back at once
+    }, fast ? 260 : 620);
   };
-  AI.finish = finish;
+  me.finish = finish;
   wrap.addEventListener('pointerdown', () => finish(true));
-  AI.key = e => { if(AI && !AI.test) finish(true); };
-  window.addEventListener('keydown', AI.key, {once: true});
-  const start = () => {
-    if(!AI) return;
-    Object.assign(AI, aiPrepare(img)); size();
-    AI.t0 = performance.now();
-    const loop = now => {
-      if(!AI) return;
-      if(AI.test) return;                     // frames are being driven by atlasIntroFrame()
-      const t = (now - AI.t0) / 1000;
-      aiFrame(t);
-      if(t >= AI_T.out && !AI.closing) finish(false);
-      AI.raf = requestAnimationFrame(loop);
-    };
-    AI.raf = requestAnimationFrame(loop);
+  me.key = () => { if(!me.test) finish(true); };
+  window.addEventListener('keydown', me.key);
+  cv.addEventListener('webglcontextlost', () => finish(true));
+  const loop = now => {
+    if(AI !== me || me.test) return;                  // under test, moments are picked by atlasIntroFrame()
+    // a page that was hidden or busy goes on from where it was instead of jumping
+    const gap = now - (me.last || now); me.last = now; if(gap > 250) me.t0 += gap - 16;
+    const t = (now - me.t0) / 1000;
+    aiFrame(me.still ? AI_T.out : t);
+    if(t >= (me.still ? AI_T.still : AI_T.out)) finish(false);
+    me.raf = requestAnimationFrame(loop);
   };
-  img.onload = start;
-  img.onerror = () => finish(true);      // no hero, no intro
-  img.src = AI_SRC;
+  const run = still => { if(AI !== me || me.closing || me.t0) return; clearTimeout(me.wait); me.still = still; me.t0 = performance.now(); me.raf = requestAnimationFrame(loop); };
+  AtlasFilm(cv, {lazy: true, bin: 'intro/robots.bin' + AI_V, url: n => 'intro/' + n + '.webp' + AI_V}).then(f => {
+    me.film = f;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; let early = false;
+    f.early.then(() => { early = true; if(calm) run(true); }).catch(() => finish(true));
+    if(!calm) f.all.then(() => run(false)).catch(() => early ? run(true) : finish(true));
+    me.wait = setTimeout(() => early ? run(true) : finish(true), AI_T.wait);
+  }).catch(() => finish(true));
 }
 /* On a phone the app is resumed far more often than it is loaded: Safari and the home-screen app
    bring the page back from memory, so INITIAL_SESSION never fires again. Coming back after a while
@@ -5241,7 +5052,7 @@ sessBoot();
 if('serviceWorker' in navigator && window.isSecureContext && !/[?&]fixture=/.test(location.search))
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 /* test hook: render a single moment of the intro without the clock */
-window.atlasIntroFrame = t => { if(AI){ AI.test = true; aiFrame(t); } };
+window.atlasIntroFrame = async t => { const a = AI; if(!a) return; a.test = true; clearTimeout(a.wait); while(AI === a && !a.film) await new Promise(r => setTimeout(r, 30)); await a.film.all; aiFrame(t); };
 </script>
 </body>
 </html>
