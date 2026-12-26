@@ -5,8 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Atlas — Your life, organized</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2323221f'/%3E%3Cstop offset='1' stop-color='%234a4741'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M24 6 L40 42 M24 6 L8 42 M13 30 Q24 22 35 30' fill='none' stroke='url(%23g)' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="preload" as="image" href="hero-atlas-rifle.png?v=49">
-<link rel="preload" as="image" href="hero-atlas-hub.png?v=38">
+<script>
+/* The opening's pictures (v91), asked for before anything else on the page: a third of the size on a phone, kept in their own cache, and never cancelled,
+   so a start on a slow line has them ready for the next one. aiGet(name) -> Blob; aiGet.part() = how much has arrived. */
+(() => {
+  const KB = [{final:161,hills:97,column:102,broken:73,shadow:20,hit3:1,hit4:1,hit5:1,hit6:1,hit7:1,robots:163,aim:190,ready:182,fire:120,puff0:32,puff1:30,puff2:32,puff3:33,flash:37,boom:169,casing:1},{final:46,hills:40,column:39,broken:29,shadow:9,hit3:1,hit4:1,hit5:1,hit6:1,hit7:1,robots:163,aim:55,ready:51,fire:33,puff0:13,puff1:11,puff2:12,puff3:13,flash:15,boom:64,casing:1}], C = 'intro-91';
+  const small = Math.min(screen.width, screen.height) * Math.min(2, devicePixelRatio || 1) < 1000, got = new Map(), sizes = KB[small ? 1 : 0], sum = Object.values(sizes).reduce((a, b) => a + b); let here = 0;
+  const kept = window.caches ? caches.open(C).catch(() => null) : Promise.resolve(null);
+  const take = async n => {
+    const u = 'intro/' + (n === 'robots' ? 'robots.bin' : (small ? 's/' : '') + n + '.webp') + '?v=91', c = await kept, hit = c && await c.match(u).catch(() => null);
+    if(hit) return hit.blob();
+    const r = await fetch(u, {priority: 'high'}); if(!r.ok) throw Error(n);
+    const b = await r.blob(); if(c) c.put(u, new Response(b)).catch(() => {}); return b;
+  };
+  const seen = new Set();
+  window.aiGet = n => { let p = got.get(n); if(!p){ p = take(n); p.then(() => { if(!seen.has(n)){ seen.add(n); here += sizes[n]; } }, () => got.delete(n)); got.set(n, p); } return p; };
+  aiGet.z = small ? .6 : 1; aiGet.part = () => here / sum;
+  for(const n in sizes) aiGet(n).catch(() => {});
+  if(window.caches) caches.keys().then(k => k.forEach(x => { if(x.startsWith('intro-') && x !== C) caches.delete(x); })).catch(() => {});
+})();
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=59">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1115,7 +1133,7 @@ button.cbar{padding:7px 0}
 <!-- ============ AUTH ============ -->
 <div id="authScreen">
   <div class="auth-wrap">
-  <div class="auth-hero"><img src="hero-atlas-rifle.png?v=49" alt="Classical statue in a plate carrier, firing a rifle" decoding="async" onerror="this.parentNode.remove()"></div>
+  <div class="auth-hero"><img src="hero-atlas-rifle.webp" alt="Classical statue in a plate carrier, firing a rifle" fetchpriority="low" decoding="async" onerror="this.parentNode.remove()"></div>
   <div class="auth-card">
     <div class="auth-brand"><svg class="logo" width="36" height="36" viewBox="0 0 48 48" fill="none">
       <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
@@ -1156,7 +1174,7 @@ button.cbar{padding:7px 0}
       <button class="icon-btn" id="signOutBtn" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
     </header>
     <main id="main"></main>
-    <footer class="foot"><span id="ver">v90</span><button class="linkish" type="button" onclick="atlasIntro()">Play intro</button><button class="linkish" type="button" id="signOutFoot">Sign out</button></footer>
+    <footer class="foot"><span id="ver">v91</span><button class="linkish" type="button" onclick="atlasIntro()">Play intro</button><button class="linkish" type="button" id="signOutFoot">Sign out</button></footer>
   </div>
 </div>
 
@@ -1236,7 +1254,7 @@ async function submitGuard(e, fn){
 }
 
 if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-console.log('Atlas v90');
+console.log('Atlas v91');
 
 // if a file is dropped outside the import box, don't let the browser navigate away to the PDF
 window.addEventListener('dragover', e => e.preventDefault());
@@ -1450,7 +1468,7 @@ views.today = async function(){
     <div class="stage-w"><div class="td-hi"><h2>${h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'} Benji</h2>
         <div class="td-date">${new Date().toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'})}</div></div>
       <div class="stage"><div class="stage-disc"></div>
-        <img src="hero-atlas-hub.png?v=38" fetchpriority="high" decoding="async" alt="Classical statue in modern tactical gear" onerror="this.remove()">
+        <img src="hero-atlas-hub.webp" decoding="async" alt="Classical statue in modern tactical gear" onerror="this.remove()">
         ${TILES.map(([t, ic, fn, at]) => `<button class="tile" type="button" style="--${at}" onclick="${fn}"><span class="ic">${ic}</span>${t}</button>`).join('')}</div></div>
     <div class="panel">
       <div class="sec" id="tdNext"><div class="empty">Loading…</div></div>
@@ -4789,7 +4807,8 @@ function drawMeterCharts(){
 /* ================= INTRO: Atlas holds the line (plays on a cold load, before the login) =================
    v90. Atlas is engraved pictures Benji made (intro/*.webp), cut out and bent on meshes. The robots are 3D models from Blender
    with their moves (intro/robots.bin), hatched live. Ink on the page's own paper colour, as sharp as the screen. Source: Claude outputs/atlas-3d-v4/opening/.
-   The film never holds the app up: if the pictures aren't here after 3.5 s it shows the last moment, still, or leaves.
+   The film never holds the app up: a small wordmark with a line shows how much has arrived; not here after 3.5 s (7 s when most of
+   it is) = the last moment, still, or it leaves, and the downloads go on for the next start (aiGet, first script in <head>).
    Less motion asked for: the same still. A tap, a key or Skip ends it. */
 const RJ = {"parts":["pelvis","chest","head","uaL","faL","thL","shL","ftL","uaR","faR","thR","shR","ftR"],"off":[[0,3984],[3984,6324],[10308,3432],[13740,3504],[17244,3924],[21168,1104],[22272,1884],[24156,1800],[25956,3504],[29460,3780],[33240,1104],[34344,1884],[36228,1800]],"nv":11338,"ni":38028,"march":[46,5],"fight":[72,3],"at":[0,68028,113380,136056,212112,253972],"hits":[[-0.16,-4.513,1.921],[1.125,-5.594,1.387],[-0.278,-2.574,1.825]],"hit_t":[2.97,3.57,4.22],"muzzle":0};      // the robots: parts, moves, where they are hit (shapes in intro/robots.bin)
 (()=>{
@@ -4882,8 +4901,8 @@ const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferDa
 const N=(NX+1)*(NY+1),buf=new Float32Array(N*2),uv=new Float32Array(N*2);for(let j=0,i=0;j<=NY;j++)for(let a=0;a<=NX;a++,i++){uv[i*2]=a/NX;uv[i*2+1]=j/NY}
 const vb=gl.createBuffer(),tb=gl.createBuffer(),lp=gl.getAttribLocation(P,'p'),lq=gl.getAttribLocation(P,'q');gl.bindBuffer(gl.ARRAY_BUFFER,tb);gl.bufferData(gl.ARRAY_BUFFER,uv,gl.STATIC_DRAW);gl.enableVertexAttribArray(lq);gl.vertexAttribPointer(lq,2,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,buf.byteLength,gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(lp);gl.vertexAttribPointer(lp,2,gl.FLOAT,false,0,0);
 let bot=null;const an=gl.getExtension('EXT_texture_filter_anisotropic'),A={};
-const load=async n=>{const im=new Image();im.decoding='async';im.src=o.url?o.url(n):'art/'+n+'.png';await im.decode();const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4);A[n]={t,W:im.naturalWidth,H:im.naturalHeight,w:RIG[n]?weights(n,im.naturalWidth,im.naturalHeight,0,0):null}};
-const EARLY=['final','hills','column','broken','shadow','hit3','hit4','hit5','hit6','hit7'],early=Promise.all(EARLY.map(load)),all=early.then(()=>Promise.all([...NAMES.filter(n=>!EARLY.includes(n)).map(load),Promise.all([fetch(o.bin||'art/robots.bin').then(r=>{if(!r.ok)throw Error('robots');return r.arrayBuffer()}),RJ||fetch('art/robots.json').then(r=>r.json())]).then(([b,j])=>{bot=robots3d(gl,j,b);gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.useProgram(P)})]));early.catch(()=>{});all.catch(()=>{});if(!o.lazy)await all;
+const load=async n=>{const im=new Image();im.decoding='async';im.src=o.get?URL.createObjectURL(await o.get(n)):o.url?o.url(n):'art/'+n+'.png';await im.decode();if(gl.isContextLost())throw Error('gone');const iw=Math.round(im.naturalWidth/(o.z||1)),ih=Math.round(im.naturalHeight/(o.z||1));const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4);if(o.get)URL.revokeObjectURL(im.src);A[n]={t,W:iw,H:ih,w:RIG[n]?weights(n,iw,ih,0,0):null}};
+const EARLY=['final','hills','column','broken','shadow','hit3','hit4','hit5','hit6','hit7'],early=Promise.all(EARLY.map(load)),all=early.then(()=>Promise.all([...NAMES.filter(n=>!EARLY.includes(n)).map(load),Promise.all([o.get?o.get('robots').then(b=>b.arrayBuffer()):fetch('art/robots.bin').then(r=>r.arrayBuffer()),RJ||fetch('art/robots.json').then(r=>r.json())]).then(([b,j])=>{bot=robots3d(gl,j,b);gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.useProgram(P)})]));early.catch(()=>{});all.catch(()=>{});if(!o.lazy)await all;
 let W,H,cam=I;
 const bots=(cm,list,o={})=>{if(!bot)return;bot.draw(W,H,cm,list,{post:cam,...o});gl.useProgram(P);gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb)};
 // a hatched shadow on the ground under a point of the 3D scene
@@ -4956,7 +4975,7 @@ function veil(v,d){const c=cam;cam=I;const n=15,m=max(W,H);for(let i=0;i<n;i++){
 let pr=0;
 return{END,T_TITLE,CUT,gl,early,all,draw(t){W=cv.width;H=cv.height;t=max(0,t);gl.viewport(0,0,W,H);gl.clearColor(.953,.949,.937,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform2f(u.S,W,H);cam=I;const k=Object.keys(CUT).filter(k=>CUT[k]<=t).pop();shots[k](t)}}};
 })();
-const AI_V = '?v=90', AI_T = {title: 6.45, out: 8.4, still: 2, wait: 3500};
+const AI_T = {title: 6.45, out: 8.4, still: 2, wait: 3500, most: 7000};
 let AI = null;
 const aiEase = (t, a, b) => { t = Math.min(1, Math.max(0, (t - a) / (b - a))); return 1 - Math.pow(1 - t, 3); };
 /* the wordmark, t seconds after it starts: letters rise into place, a line is drawn under them, then the words */
@@ -4964,7 +4983,7 @@ function aiTitle(t){
   const c = AI.title, W = window.innerWidth, H = window.innerHeight, d = AI.dpr, tall = H > W, T = 'ATLAS';
   if(c.width !== Math.round(W * d) || c.height !== Math.round(H * d)){ c.width = Math.round(W * d); c.height = Math.round(H * d); }
   const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H);
-  if(t <= 0) return;
+  if(t <= 0){ if(AI.load > 0) aiWait(x, W, H, AI.load); return; }
   const left = W * .295 + H * .25,                      // where his rifle ends on a wide screen
     fs = tall ? Math.min(W * .215, H * .10) : Math.min(H * .215, W * .125, (W * .97 - left) / 3.45), cx = tall ? W / 2 : Math.max(W * .70, (left + W * .97) / 2), y = tall ? H * .175 : H * .45;
   x.font = `700 ${fs}px "Space Grotesk", system-ui, sans-serif`; x.textBaseline = 'alphabetic'; x.fillStyle = '#1c1b19';
@@ -4979,6 +4998,14 @@ function aiTitle(t){
   const a = aiEase(t, .62, 1.05); x.globalAlpha = a; x.font = `500 ${Math.max(12, fs * .185)}px "Space Grotesk", system-ui, sans-serif`; x.fillStyle = '#4a4843';
   x.fillText('Your life, organized', x0, y + fs * .16 + Math.max(17, fs * .27) + fs * .04 * (1 - a)); x.globalAlpha = 1;
 }
+/* while the pictures arrive: the name, small, and a line that fills */
+function aiWait(x, W, H, al){
+  const fs = Math.max(20, Math.min(W, H) * .062), y = H * .47, p = AI.part += (aiGet.part() - AI.part) * .12, w = fs * 5.2, x0 = (W - w) / 2;
+  x.globalAlpha = al; x.fillStyle = '#1c1b19'; x.font = `700 ${fs}px "Space Grotesk", system-ui, sans-serif`; x.textBaseline = 'alphabetic';
+  const m = [...'ATLAS'].map(l => x.measureText(l).width), g = (w - m.reduce((a, b) => a + b)) / 4; let q = x0;
+  [...'ATLAS'].forEach((l, i) => { x.fillText(l, q, y); q += m[i] + g; });
+  x.globalAlpha = al * .16; x.fillRect(x0, y + fs * .55, w, 1.5); x.globalAlpha = al; x.fillRect(x0, y + fs * .55, w * p, 1.5); x.globalAlpha = 1;
+}
 function aiFrame(t){
   if(!AI || !AI.film) return;
   const W = Math.round(window.innerWidth * AI.dpr), H = Math.round(window.innerHeight * AI.dpr), c = AI.cv;
@@ -4991,7 +5018,7 @@ function atlasIntro(){
   wrap.id = 'atlasIntro'; wrap.setAttribute('role', 'img'); wrap.setAttribute('aria-label', 'Intro: Atlas holds the line against a group of robots');
   wrap.innerHTML = '<canvas></canvas><canvas></canvas><button type="button" class="ai-skip">Skip</button>';
   document.body.appendChild(wrap);
-  const [cv, title] = wrap.querySelectorAll('canvas'), me = AI = {wrap, cv, title, dpr: Math.min(2, window.devicePixelRatio || 1), film: null, raf: 0, t0: 0};
+  const [cv, title] = wrap.querySelectorAll('canvas'), me = AI = {wrap, cv, title, dpr: Math.min(2, window.devicePixelRatio || 1), film: null, raf: 0, t0: 0, load: 0, at: 0, part: 0, born: performance.now()};
   const finish = fast => {
     if(AI !== me || me.closing) return;
     me.closing = true; clearTimeout(me.wait); window.removeEventListener('keydown', me.key);
@@ -5011,17 +5038,27 @@ function atlasIntro(){
     // a page that was hidden or busy goes on from where it was instead of jumping
     const gap = now - (me.last || now); me.last = now; if(gap > 250) me.t0 += gap - 16;
     const t = (now - me.t0) / 1000;
-    aiFrame(me.still ? AI_T.out : t);
+    me.load = me.test ? 0 : me.at * Math.max(0, 1 - t / .3);
+    try { aiFrame(me.still ? AI_T.out : t); } catch(e) { console.warn('intro', e); return finish(true); }
     if(t >= (me.still ? AI_T.still : AI_T.out)) finish(false);
     me.raf = requestAnimationFrame(loop);
   };
-  const run = still => { if(AI !== me || me.closing || me.t0) return; clearTimeout(me.wait); me.still = still; me.t0 = performance.now(); me.raf = requestAnimationFrame(loop); };
-  AtlasFilm(cv, {lazy: true, bin: 'intro/robots.bin' + AI_V, url: n => 'intro/' + n + '.webp' + AI_V}).then(f => {
+  const run = still => { if(AI !== me || me.closing || me.t0) return; clearTimeout(me.wait); me.still = still; me.at = me.load; cancelAnimationFrame(me.raf); me.t0 = performance.now(); me.raf = requestAnimationFrame(loop); };
+  const waiting = now => {                              // pictures kept from last time are here at once: then no wordmark flashes by
+    if(AI !== me || me.t0 || me.test) return;
+    me.load = Math.min(1, Math.max(0, (now - me.born - 220) / 300)); aiTitle(0); me.raf = requestAnimationFrame(waiting);
+  };
+  me.raf = requestAnimationFrame(waiting);
+  AtlasFilm(cv, {lazy: true, get: aiGet, z: aiGet.z}).then(f => {
     me.film = f;
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches; let early = false;
     f.early.then(() => { early = true; if(calm) run(true); }).catch(() => finish(true));
     if(!calm) f.all.then(() => run(false)).catch(() => early ? run(true) : finish(true));
-    me.wait = setTimeout(() => early ? run(true) : finish(true), AI_T.wait);
+    const late = () => {
+      if(aiGet.part() > .5 && performance.now() - me.born < AI_T.most) me.wait = setTimeout(late, 200);
+      else early ? run(true) : finish(true);
+    };
+    me.wait = setTimeout(late, AI_T.wait);
   }).catch(() => finish(true));
 }
 /* On a phone the app is resumed far more often than it is loaded: Safari and the home-screen app
