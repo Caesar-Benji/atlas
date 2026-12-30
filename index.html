@@ -836,6 +836,11 @@ bdi{unicode-bidi:isolate}
    under the home indicator, overscroll) is the same ink — before, iPhones showed paper bands above and below it. */
 #authScreen,#app{min-height:100dvh}
 html.ink,html.ink body{background:var(--ink)}
+/* v94: the strip the iPhone takes its status bar colour from (see inkPage) */
+#barTint{position:fixed;left:0;right:0;top:0;height:max(12px,env(safe-area-inset-top));z-index:51;pointer-events:none;background:var(--bg)}
+#barTint:not(.ink){-webkit-background-clip:text;background-clip:text}   /* iOS still reads the colour, but nothing is painted over the workout's title */
+#barTint.ink{background:var(--ink)}
+@media(orientation:landscape),(pointer:fine){#barTint{display:none}}   /* no status bar there */
 .topbar{padding-top:calc(10px + env(safe-area-inset-top));padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
 main{padding-left:max(36px,env(safe-area-inset-left));padding-right:max(36px,env(safe-area-inset-right))}
 .lv-head,.lv-stage,.lv-bar,.lrv{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
@@ -1180,7 +1185,7 @@ button.cbar{padding:7px 0}
       <button class="icon-btn" id="signOutBtn" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
     </header>
     <main id="main"></main>
-    <footer class="foot"><span id="ver">v93</span><button class="linkish" type="button" onclick="atlasIntro()">Play intro</button><button class="linkish" type="button" id="signOutFoot">Sign out</button></footer>
+    <footer class="foot"><span id="ver">v94</span><button class="linkish" type="button" onclick="atlasIntro()">Play intro</button><button class="linkish" type="button" id="signOutFoot">Sign out</button></footer>
   </div>
 </div>
 
@@ -1260,7 +1265,7 @@ async function submitGuard(e, fn){
 }
 
 if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-console.log('Atlas v93');
+console.log('Atlas v94');
 
 // if a file is dropped outside the import box, don't let the browser navigate away to the PDF
 window.addEventListener('dragover', e => e.preventDefault());
@@ -3068,6 +3073,17 @@ function liveRestPaint(){
 function inkPage(on){
   document.documentElement.classList.toggle('ink', on);
   const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = on ? '#1c1b19' : '#f3f2ef';
+  barTint(on);
+}
+/* v94: iOS 26+ ignores theme-color in a home-screen app. It reads the bar's colour from a fixed element at the top edge, only
+   when one is added or removed, and a full-screen one (.live) keeps the colour already there. So each change puts in a
+   new thin strip, more than 10px tall or iOS skips it. It stays while the workout is open: without it .live would keep the last colour. */
+function barTint(on){
+  const old = document.getElementById('barTint'), live = document.body.classList.contains('live-on');
+  if(!live && !old) return;
+  const s = document.createElement('div'); s.id = 'barTint'; s.className = on ? 'ink' : ''; s.setAttribute('aria-hidden', 'true');
+  if(old) old.replaceWith(s); else document.body.appendChild(s);
+  if(!live) setTimeout(() => s.remove(), 600);   // the room has closed: back to the page's own colour
 }
 function lrvFrame(){
   cancelAnimationFrame(_lrvRaf); _lrvRaf = 0;
